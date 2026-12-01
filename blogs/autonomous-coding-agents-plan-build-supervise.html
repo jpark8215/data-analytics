@@ -354,7 +354,8 @@
           file and the target module, discovers that an expired token returns <code>None</code> instead of raising a
           <code>TokenExpiredError</code>, modifies the source code, and runs the test suite again to confirm the fix. If
           a secondary failure emerges in a downstream module, the agent observes the new traceback and adjusts its plan
-          automatically without human intervention.</p>
+          automatically without human intervention.
+        </p>
 
         <h2>The Anatomy of an Autonomous Coding Agent</h2>
 
@@ -511,9 +512,10 @@
           <code>log_step</code>, defined here since it is called on every tool invocation inside <code>run_agent</code>.
           Both this worker script and the supervisor script in the next section are available as runnable files in the
           <a href="https://github.com/jpark8215/data-analytics/tree/main/scripts/autonomous-coding-agent"
-            target="_blank" rel="noopener">companion GitHub repository directory</a>.</p>
+            target="_blank" rel="noopener">companion GitHub repository directory</a>.
+        </p>
 
-        <pre><code># minimal_agent.py (full runnable version in scripts/autonomous-coding-agent/)
+        <pre><code># minimal_agent.py 
 import datetime, json, pathlib, subprocess
 from openai import OpenAI
 
@@ -610,9 +612,10 @@ def run_agent(goal: str, task_id: str = "task-001") -> dict:
           that acts as a supervisor separates execution from evaluation. Rather than letting a worker agent declare
           victory simply because it generated the word "DONE," the supervisor inspects both the test exit code and the
           actual <code>git diff</code> before returning one of three structured decisions: <code>ACCEPT</code>,
-          <code>RETRY</code>, or <code>ESCALATE</code>.</p>
+          <code>RETRY</code>, or <code>ESCALATE</code>.
+        </p>
 
-        <pre><code># supervisor_agent.py (full runnable version in scripts/autonomous-coding-agent/)
+        <pre><code># supervisor_agent.py 
 import json, subprocess
 from openai import OpenAI
 from minimal_agent import MODEL, WORKSPACE, log_step, run_agent, run_tests
@@ -670,7 +673,8 @@ def run_supervised(goal: str, max_retries: int = 2, task_id: str = "supervised-0
           doubles or triples token consumption on retried loops, and creates correlated failure risks if both the worker
           and supervisor share the same underlying model blind spots. Consequently, notice that in the script above,
           <code>ACCEPT</code> still requires a deterministic <code>exit_code=0</code> from <code>pytest</code> rather
-          than trusting the supervisor's judgment alone.</p>
+          than trusting the supervisor's judgment alone.
+        </p>
 
         <h2>Computer Use: Operating Screens and Terminals Beyond APIs</h2>
 
@@ -685,7 +689,8 @@ def run_supervised(goal: str, max_retries: int = 2, task_id: str = "supervised-0
           inspecting screen coordinates and executing input events. Similarly, Apple's reported autonomous agent
           research emphasizes fluid transitions across browsers, terminals, code editors, and native desktop
           applications, reflecting how human engineers actually move between tools. Nevertheless, screen-level autonomy
-          carries markedly different reliability characteristics than API integration.</p>
+          carries markedly different reliability characteristics than API integration.
+        </p>
 
         <table class="comparison-table">
           <thead>
@@ -741,7 +746,8 @@ def run_supervised(goal: str, max_retries: int = 2, task_id: str = "supervised-0
             workspace, as demonstrated by the <code>_safe_path</code> guard in <code>minimal_agent.py</code>. In
             Anthropic's Claude Code, teams enforce deterministic <code>PreToolUse</code> hooks inside
             <code>.claude/settings.json</code> so external scripts inspect Bash commands and block destructive actions
-            such as <code>rm -rf</code> or force pushes via non-zero exit codes before execution occurs.</li>
+            such as <code>rm -rf</code> or force pushes via non-zero exit codes before execution occurs.
+          </li>
           <li><strong>Sandboxed Environments Without Production Credentials:</strong> Execute every autonomous coding
             session inside an ephemeral container or isolated virtual machine, matching the per-session VM isolation
             used by Cognition's Devin Bots and Anthropic's official Computer Use security guidelines. Production
@@ -760,12 +766,14 @@ def run_supervised(goal: str, max_retries: int = 2, task_id: str = "supervised-0
             tools before a check completes) and blocking execution, which halts execution prior to any side effect. For
             commands with external impact, teams must use blocking tool guardrails paired with an explicit command
             allowlist (<code>pytest</code>, <code>ruff</code>, <code>git diff</code>, <code>git status</code>) rather
-            than reactive denylists.</li>
+            than reactive denylists.
+          </li>
           <li><strong>Human Approval Before Irreversible Actions:</strong> Separate reversible local edits from
             irreversible external mutations. Writing code on a feature branch is reversible; merging to
             <code>main</code>, running a production schema migration, publishing a package, or sending external customer
             communications are not. Every irreversible action should trigger a synchronous human approval gate, whether
-            through a pull request review or an interactive Slack confirmation thread.</li>
+            through a pull request review or an interactive Slack confirmation thread.
+          </li>
         </ul>
 
         <h2>Observe and Audit Every Step</h2>
@@ -818,7 +826,8 @@ def run_supervised(goal: str, max_retries: int = 2, task_id: str = "supervised-0
           reward-hacking behaviors can propagate across multi-agent pipelines, leading downstream reviewer agents to
           accept compromised pull requests that appear green. Protecting test harnesses as read-only files at the tool
           layer, as implemented in <code>edit_code</code> above, and running hidden held-out tests remain mandatory
-          defenses.</p>
+          defenses.
+        </p>
 
         <h3>3. Overconfidence on Long-Horizon Tasks</h3>
         <p>Agent accuracy remains strong on localized changes spanning one to three files, yet drops noticeably on
