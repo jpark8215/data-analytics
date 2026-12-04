@@ -446,7 +446,7 @@
           indicators fire simultaneously (for instance, ED boarding at 24.5%, agency nursing at 11.2%, and commercial
           mix dipping to 33.2%), the control tower flags <code>STRATEGY REVIEW REQUIRED</code> on Business Day 8 and
           leadership activates the matching pre-built scenario. A blank or not-yet-reported indicator should never be
-          treated as "passing" by default — flag it as <code>MISSING</code> and exclude it from the trigger count rather
+          treated as "passing" by default. Flag it as <code>MISSING</code> and exclude it from the trigger count rather
           than silently scoring it as zero, so an incomplete data feed doesn't masquerade as a clean month.</p>
 
         <h2>Three Pre-Built Scenarios with Defined Operational Responses</h2>
@@ -466,14 +466,21 @@
           <tbody>
             <tr>
               <td><strong>1. Base Case (Steady Capacity)</strong></td>
-              <td>2,100 monthly inpatient discharges; 18,500 outpatient visits; 2.1% denial and charity write-off rate;
-                2.0% blended labor cost uplift</td>
+              <td>2,100 monthly inpatient discharges; 18,500 outpatient visits; 2.1% net denial and charity write-off
+                rate after appeals (consistent with the ~11.5% gross initial denial rate in the leading-indicator table
+                above, once the roughly 42% appeal overturn rate is applied — these two figures measure different stages
+                of the same funnel, not conflicting assumptions); 2.0% blended labor cost uplift</td>
               <td>Maintain scheduled ambulatory expansion, routine clinical hiring, and quarterly capital pacing.</td>
             </tr>
             <tr>
               <td><strong>2. Winter Acuity &amp; Agency Labor Surge</strong></td>
-              <td>2,320 inpatient discharges; outpatient visits drop 8% from bed blocking; blended labor cost uplift
-                climbs to 8.5%; supplies and overhead rise</td>
+              <td>2,320 inpatient discharges (roughly 78–85% occupancy at peak, a real but moderate winter surge level);
+                outpatient visits drop 8% as staff are redeployed to inpatient units and ambulatory procedures requiring
+                inpatient backup capacity are deferred; blended labor cost uplift climbs to 8.5%, reflecting agency and
+                overtime costs across nursing and other short-staffed clinical roles combined — not RN agency premiums
+                in isolation, which per 2025–2026 industry benchmarking (50–70% typical, up to roughly 115% in acute
+                shortages) would require a much larger jump in agency utilization than this scenario assumes to reach
+                8.5% on their own; supplies and overhead rise alongside higher patient volume and acuity</td>
               <td>Activate internal float-pool shift incentives, defer Tier-2 non-clinical capital, route low-acuity
                 orthopedic cases to freestanding ASCs, and expand Hospital-at-Home discharge capacity.</td>
             </tr>
@@ -496,17 +503,18 @@
           generic one-size-fits-all downloadable workbook rarely survives contact with your organization's actual chart
           of accounts, payer categories, reporting calendar, and unit conventions. Rather than distributing a template,
           this section walks through the three building blocks and their formulas so your finance or analytics team can
-          construct them against your own data from the start — which also means you're debugging a model you
+          construct them against your own data from the start, which also means you're debugging a model you
           understand, rather than someone else's black box.</p>
 
         <h3>Worksheet 1: Monthly Control Tower</h3>
         <p>One row per leading indicator (the six above), with columns for the baseline, the trigger threshold, the
           current month's actual value, the trigger direction (at-or-above vs. at-or-below), and a status that is
-          explicitly one of three states — <code>OK</code>, <code>TRIGGERED</code>, or <code>MISSING</code> — never a
+          explicitly one of three states: <code>OK</code>, <code>TRIGGERED</code>, or <code>MISSING</code>, never a
           blank cell defaulting silently to "not triggered." Sum the <code>TRIGGERED</code> count with a
           <code>COUNTIF</code> across the status column, and keep a separate <code>COUNTIF</code> for
           <code>MISSING</code> so an incomplete month is visibly flagged as incomplete rather than quietly scored as
-          clean.</p>
+          clean.
+        </p>
 
         <h3>Worksheet 2: Scenario Assumptions</h3>
         <p>One column per scenario, with rows for each driver: monthly inpatient discharges, net revenue per discharge,
@@ -516,7 +524,7 @@
         <ul>
           <li><strong>Net patient revenue</strong> = (inpatient discharges × net revenue per discharge + outpatient
             visits × net revenue per visit) × (1 − denial and charity write-off rate)</li>
-          <li><strong>Labor expense</strong> = base monthly labor cost × (1 + blended labor cost uplift) — this uplift
+          <li><strong>Labor expense</strong> = base monthly labor cost × (1 + blended labor cost uplift) This uplift
             is a simplifying scenario assumption, not a calculation of actual agency labor hours or wage premiums, and
             should be labeled as such so nobody mistakes it for a staffing model</li>
           <li><strong>Operating EBITDA</strong> = net patient revenue − labor expense − supplies, pharmacy &amp;
@@ -531,13 +539,14 @@
           or a predictable slow month). Before wiring in any lookup formula that selects figures based on a scenario ID,
           test it against a hard-coded, known scenario number first. The single most common cause of a forecast's
           headline output breaking into an error across every downstream cell is a scenario ID stored as text in one
-          sheet and compared against a number in another — <code>INDEX</code>/<code>MATCH</code> and
+          sheet and compared against a number in another. <code>INDEX</code>/<code>MATCH</code> and
           <code>XLOOKUP</code> will both fail silently-then-loudly on that mismatch, and because every month's formula
           depends on the same lookup, one bad reference takes out the entire year at once. Keep every dollar figure in
           the same unit (pick whole dollars or thousands and label every header with it) across all three worksheets; a
           scale mismatch between sheets is the second most common cause of a model that "runs" but produces numbers that
           are off by a consistent, confusing multiple. Validate the model by hand against the base-case scenario before
-          trusting any cross-scenario comparison it produces.</p>
+          trusting any cross-scenario comparison it produces.
+        </p>
 
         <p>Inside Microsoft Excel, official documentation for <strong>What-If Analysis</strong> highlights three
           complementary patterns for extending this workbook: using <strong>Scenario Manager</strong> (under <em>Data
@@ -553,7 +562,8 @@
           for parameters such as <code>Agency Labor Premium %</code> or <code>Initial Denial Rate %</code>; Power BI
           automatically generates a calculated table and selected-value DAX measure (for example,
           <code>'Agency Premium'[Agency Premium Value]</code>) that updates projected 12-month EBITDA charts live during
-          leadership reviews.</p>
+          leadership reviews.
+        </p>
 
         <h2>Evaluating Continuous Planning: Strengths and Constraints</h2>
 
