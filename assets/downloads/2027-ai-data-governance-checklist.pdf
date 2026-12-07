@@ -1,0 +1,89 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 4967 >>
+stream
+0.059 0.090 0.165 rg 0 705 612 87 re f
+0.231 0.510 0.965 rg 0 702 612 3 re f
+BT 1 1 1 rg /F2 17 Tf 40 755 Td (2027 AI & Data Governance: One-Page Control Checklist) Tj ET
+BT 0.796 0.835 0.882 rg /F1 9.5 Tf 40 734 Td (Pre-deployment verification for production AI agents, Microsoft Fabric, Purview, and Entra environments) Tj ET
+BT 0.580 0.639 0.722 rg /F1 8.5 Tf 40 718 Td (Data Analytics & Beyond \(jpark8215.github.io/data-analytics\)  |  Published December 7, 2026) Tj ET
+0.937 0.961 1.000 rg 40 668 532 18 re f
+0.118 0.227 0.541 rg 40 668 4 18 re f
+BT 0.059 0.090 0.165 rg /F2 10.5 Tf 50 672 Td (1. Dataset Ownership and Access Boundaries) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 651 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 652 Td (Named business owner assigned to every AI-accessible dataset) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 640 Td (Map each lakehouse table, semantic model, and SharePoint library to an accountable data steward.) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 623 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 624 Td (Minimum retention and archival policy verified) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 612 Td (Confirm critical operational tables are not prematurely purged or moved offline under storage cost cuts.) Tj ET
+0.937 0.961 1.000 rg 40 586 532 18 re f
+0.118 0.227 0.541 rg 40 586 4 18 re f
+BT 0.059 0.090 0.165 rg /F2 10.5 Tf 50 590 Td (2. Agent Identity, Sponsors, and Least-Privilege Permissions) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 569 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 570 Td (Dedicated Entra Agent ID provisioned \(no shared personal credentials\)) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 558 Td (Every autonomous agent runs as a distinct service principal tied to a named human sponsor.) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 541 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 542 Td (Row-level, object-level, and subprocessor model controls verified) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 530 Td (Enforce Fabric RLS/OLS and explicitly review third-party provider toggles \(such as M365 Copilot subprocessors\).) Tj ET
+0.937 0.961 1.000 rg 40 504 532 18 re f
+0.118 0.227 0.541 rg 40 504 4 18 re f
+BT 0.059 0.090 0.165 rg /F2 10.5 Tf 50 508 Td (3. Searchable Audit Logs and Decision Traceability) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 487 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 488 Td (Every prompt, tool call, dataset source, and outcome logged centrally) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 476 Td (Persist structured traces without storing raw PII, secrets, or sensitive credentials in plain text.) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 459 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 460 Td (Retention window and queryable dashboard active before launch) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 448 Td (Confirm security and data teams can filter incidents by user, agent identity, and timestamp in minutes.) Tj ET
+0.937 0.961 1.000 rg 40 422 532 18 re f
+0.118 0.227 0.541 rg 40 422 4 18 re f
+BT 0.059 0.090 0.165 rg /F2 10.5 Tf 50 426 Td (4. Data Quality, Freshness, and Endorsement Checks) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 405 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 406 Td (Freshness SLA gate checked before AI inference runs) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 394 Td (Block or flag downstream AI reasoning if upstream pipelines failed, stalled, or delivered stale partitions.) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 377 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 378 Td (Certified semantic models labeled Approved for AI consumption) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 366 Td (Restrict production agents to endorsed Fabric models rather than ad-hoc personal spreadsheets.) Tj ET
+0.937 0.961 1.000 rg 40 340 532 18 re f
+0.118 0.227 0.541 rg 40 340 4 18 re f
+BT 0.059 0.090 0.165 rg /F2 10.5 Tf 50 344 Td (5. Kill Switch, Scope Caps, and Human Approval Gates) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 323 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 324 Td (Hard step limits, token spend caps, and instant disable switch tested) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 312 Td (Verify admins can revoke an agent's Entra token or pause its Power Automate flow in under 60 seconds.) Tj ET
+0.231 0.510 0.965 RG 0.8 w 44 295 8.5 8.5 re S
+BT 0.059 0.090 0.165 rg /F2 9.2 Tf 59 296 Td (Human-in-the-loop approval required for irreversible actions) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.6 Tf 59 284 Td (Require explicit Teams or pull-request sign-off before schema writes, production pushes, or external messages.) Tj ET
+0.973 0.980 0.988 rg 40 34 532 42 re f
+0.796 0.835 0.882 RG 0.6 w 40 34 532 42 re S
+BT 0.059 0.090 0.165 rg /F2 9 Tf 50 58 Td (Deployment Sign-Off Rule:) Tj ET
+BT 0.278 0.333 0.412 rg /F1 8.5 Tf 50 44 Td (Do not promote an autonomous agent from pilot to production until all 10 boxes above have a named owner and verified test run.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+5414
+%%EOF

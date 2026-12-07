@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>From Adopting AI to Governing It: The Data Controls Every Organization Needs in 2027 | Data Analytics &amp;
+    Beyond</title>
+  <meta name="description"
+    content="Why enterprise AI is shifting from experimentation to governance in 2027, five operational data controls every organization needs, how they map to Microsoft Purview, Fabric, and Entra, a live pipeline-triage walkthrough, and a downloadable one-page checklist.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/blog.css">
+
+  <!-- SEO & JSON-LD Schema -->
+  <meta property="og:title"
+    content="From Adopting AI to Governing It: The Data Controls Every Organization Needs in 2027">
+  <meta property="og:description"
+    content="Five operational data controls for production AI in 2027, mapped to Microsoft Purview, Fabric, and Entra, with a real pipeline-triage walkthrough and a downloadable one-page checklist.">
+  <meta property="og:image"
+    content="https://jpark8215.github.io/data-analytics/assets/images/ai_governance_controls_2027.jpg">
+  <meta property="og:url"
+    content="https://jpark8215.github.io/data-analytics/blogs/from-adopting-ai-to-governing-it-data-controls-2027.html">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical"
+    href="https://jpark8215.github.io/data-analytics/blogs/from-adopting-ai-to-governing-it-data-controls-2027.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "From Adopting AI to Governing It: The Data Controls Every Organization Needs in 2027",
+    "description": "Five operational data controls for production AI in 2027, mapped to Microsoft Purview, Fabric, and Entra, with a real pipeline-triage walkthrough and a downloadable one-page checklist.",
+    "image": "https://jpark8215.github.io/data-analytics/assets/images/ai_governance_controls_2027.jpg",
+    "datePublished": "2026-12-07",
+    "author": {
+      "@type": "Person",
+      "name": "Jieun Park",
+      "jobTitle": "AI Engineer and Director of Business Intelligence",
+      "url": "https://www.linkedin.com/in/developerjp/"
+    }
+  }
+  </script>
+
+  <style>
+    .post-container {
+      max-width: var(--content-width);
+      margin: var(--space-xl) auto;
+      padding: 0 var(--space-m);
+    }
+
+    .post-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+    }
+
+    .post-meta {
+      color: var(--clr-text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .post-image {
+      width: 100%;
+      border-radius: var(--radius-l);
+      margin-bottom: var(--space-xl);
+      box-shadow: var(--shadow-md);
+    }
+
+    .post-content {
+      font-size: 1.125rem;
+      line-height: 1.8;
+      color: var(--clr-text-main);
+    }
+
+    .post-content h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-xl) 0 var(--space-m);
+    }
+
+    .post-content h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-l) 0 var(--space-s);
+    }
+
+    .post-content p {
+      margin-bottom: var(--space-m);
+    }
+
+    .post-content ul,
+    .post-content ol {
+      margin: var(--space-s) 0 var(--space-m) 1.75rem;
+    }
+
+    .post-content li {
+      margin-bottom: 0.55rem;
+    }
+
+    .post-content code {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 4px;
+      padding: 0.15em 0.4em;
+      font-size: 0.9em;
+      font-family: 'Courier New', monospace;
+      color: #93c5fd;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: var(--space-m) 0 var(--space-l);
+      font-size: 0.95rem;
+    }
+
+    .comparison-table th {
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      padding: 0.8rem 1rem;
+      text-align: left;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      border-bottom: 2px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .comparison-table td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--clr-text-muted);
+      vertical-align: top;
+    }
+
+    .comparison-table tr:nth-child(even) td {
+      background: rgba(99, 102, 241, 0.04);
+    }
+
+    .download-card {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: var(--radius-m);
+      padding: 1.5rem;
+      margin: 2rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .download-card h3 {
+      margin: 0 !important;
+      font-size: 1.25rem !important;
+      color: #6ee7b7 !important;
+    }
+
+    .download-btn {
+      display: inline-block;
+      align-self: flex-start;
+      background: #10b981;
+      color: #0f172a !important;
+      font-weight: 700;
+      padding: 0.7rem 1.3rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.95rem;
+      margin-top: 0.25rem;
+    }
+
+    .download-btn:hover {
+      background: #34d399;
+    }
+
+    .callout-box {
+      background: rgba(59, 130, 246, 0.07);
+      border-left: 3px solid var(--clr-primary);
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+      padding: 1.1rem 1.35rem;
+      margin: 1.5rem 0;
+      font-size: 0.98rem;
+      color: var(--clr-text-muted);
+    }
+
+    .callout-box.warning {
+      background: rgba(245, 158, 11, 0.07);
+      border-left-color: #f59e0b;
+    }
+
+    .callout-box strong {
+      color: var(--clr-text-main);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header glass">
+    <div class="container nav-container">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../index.html#topics" class="nav-link">Topics</a></li>
+        </ul>
+      </nav>
+      <a href="https://www.linkedin.com/in/developerjp/" target="_blank" class="btn btn-outline"
+        style="padding:0.5rem 1rem;font-size:0.875rem;">LinkedIn</a>
+    </div>
+  </header>
+
+  <main class="post-container">
+    <a href="../index.html" class="back-link">&#8592; Back to Insights</a>
+
+    <article>
+      <header class="post-header">
+        <span class="blog-card-tag" style="background:rgba(99,102,241,0.2);color:#a5b4fc;">Agent</span>
+        <h1 class="hero-title" style="font-size:2.6rem;margin-top:1rem;">
+          From Adopting AI to Governing It: The Data Controls Every Organization Needs in 2027
+        </h1>
+        <p style="color:var(--clr-text-muted);font-size:1.125rem;margin-top:1rem;">
+          The central enterprise question is no longer whether to deploy AI, but how to bound, audit, and own what
+          autonomous agents access and execute in production.
+        </p>
+        <p class="post-meta">Published: <time datetime="2026-12-07">December 7, 2026</time></p>
+      </header>
+
+      <img src="../assets/images/ai_governance_controls_2027.jpg"
+        alt="Minimalist glowing blue translucent shield and concentric boundary rings protecting connected emerald and cyan data nodes on a dark navy background."
+        class="post-image">
+
+      <div class="post-content">
+
+        <p>Consider a concrete governance deadline sitting only two days ahead for Microsoft 365 administrators across
+          Europe. According to Microsoft Message Center announcements <strong>MC1546435</strong> (United Kingdom) and
+          <strong>MC1546438</strong> (European Union and EFTA), published in November 2026, Microsoft will automatically
+          enable Anthropic's Claude models by default for all users on <strong>December 9, 2026</strong> across UK, EU,
+          and EFTA Microsoft 365 Copilot tenants where administrators have not made an explicit choice, while retiring
+          the "Apps only" option and migrating those tenants to "All users." The data-residency outcome differs by
+          region, though: for EU and EFTA tenants, Anthropic's processing of Claude requests is moving into the EU Data
+          Boundary starting in early December 2026, while UK tenants sit outside that arrangement entirely — Claude
+          processing for UK organizations continues to occur in the United States regardless of the December 9 default
+          change. Because Anthropic operates as a Microsoft subprocessor, legal and IT administrators in all three
+          regions must actively inspect their tenant setting under
+          <code>Microsoft 365 admin center &gt; Copilot &gt; Settings &gt; View all &gt; AI providers operating as Microsoft subprocessors &gt; Anthropic</code>
+          before default behavior shifts beneath their compliance posture — but UK teams specifically should not assume
+          opting into the December 9 default gets them EU Data Boundary-equivalent protection, because it doesn't.</p>
+
+        <p>That single configuration deadline illustrates why the enterprise AI conversation has pivoted decisively from
+          adoption to control. Throughout 2024 and 2025, organizations treated generative AI primarily as an
+          experimental productivity layer. Entering 2027, pilots are graduating into persistent workflows that read
+          operational tables, classify pipeline incidents, and invoke downstream tools autonomously. In its December
+          2026 strategic report, <em>The 2027 Data, Analytics &amp; AI Trends: The Intelligence Revolution</em>, SDG
+          Group documents this inflection point directly: competitive advantage is shifting away from isolated AI use
+          cases toward scaled architecture, harness engineering, Knowledge Lakes, an Agentic Software Development Life
+          Cycle, and automated regulatory compliance built directly into production workflows.</p>
+
+        <p>Enterprise software vendors are building infrastructure specifically around this governance gap. In 2026,
+          Boomi launched its <strong>Agent Control Plane</strong> and <strong>Agent Control Tower</strong>, establishing
+          an infrastructure layer that binds every autonomous agent action, whether triggered through chat, an API, or
+          an integration step, to verified human or system identities, least-privilege role-based access controls
+          (RBAC), and timestamped audit trails. At the same time, governing AI depends just as heavily on governing the
+          underlying data lifecycle. In Seagate Technology's <em>2026 State of Data Value</em> survey of more than 2,500
+          enterprise technology decision-makers, 55% of leaders reported needing data that had previously been deleted
+          or moved to inaccessible storage, while 83% reported restricting or shortening retention due to immediate cost
+          pressures. Because that finding comes from a storage vendor survey, it should be viewed as one directional
+          data point rather than a universal law; nevertheless, it highlights a practical paradox where teams deploy
+          ambitious AI agents while quietly purging or locking away the historical records those systems require.</p>
+
+        <h2>The Shift: Why Production Agents Need Operational Rules</h2>
+
+        <p>Pilot applications tolerate ambiguity because a human sits directly in front of the screen reviewing every
+          completion. Production agents, by contrast, run asynchronously in the background, chain multiple API calls
+          together, and act upon live operational databases at 3:00 a.m. Without concrete data controls enforced in code
+          and identity directories rather than policy slide decks, two symmetric risks emerge. Overly permissive agents
+          expose sensitive records or mutate production state unexpectedly, whereas overly restrictive governance
+          bottlenecks create approval queues that push business units toward shadow AI tools.</p>
+
+        <p>Designing durable governance in 2027 therefore requires balancing velocity against accountability. Rather
+          than attempting to review every prompt manually, effective engineering leaders establish five technical
+          controls before promoting any agent out of sandbox testing.</p>
+
+        <h2>Five Data and AI Controls to Put in Place for 2027</h2>
+
+        <h3>1. Assign a Named Owner to Every Dataset an AI Can Touch</h3>
+        <p>Unowned datasets create unowned failures. Before connecting an agent, RAG index, or Copilot semantic model to
+          a lakehouse table or SharePoint library, the organization must record a named business data steward alongside
+          the technical maintainer. Dataset ownership establishes who authorizes schema changes, who reviews retention
+          windows so operational history is not silently discarded, and who receives alerts when downstream AI outputs
+          degrade.</p>
+
+        <h3>2. Bind Agent Identity and Permissions to Verified Roles</h3>
+        <p>Autonomous agents should never execute under borrowed personal credentials or shared root service keys. Every
+          production agent requires a distinct non-human identity mapped to an explicit human sponsor and scoped via
+          least-privilege permissions. When an agent queries a revenue table or reads clinical documentation, its
+          effective access must remain strictly bounded by the permissions of the sponsoring role or invoking user,
+          never escalating privilege silently across system boundaries.</p>
+
+        <h3>3. Maintain Searchable Audit Logs Built for Forensics</h3>
+        <p>Logs that exist solely as unstructured text blobs inside ephemeral container stdout are useless during an
+          audit or incident review. Every agent invocation should emit a structured record capturing a timestamp, the
+          agent identity, the sponsoring user or trigger event, the tools and datasets queried, the decision or
+          classification returned, and the action outcome. Crucially, searchable audit trails must also redact raw
+          secrets and unnecessary personal identifiers so the observability pipeline itself does not become an
+          unencrypted data leak.</p>
+
+        <h3>4. Enforce Data Quality and Freshness Checks Before AI Runs</h3>
+        <p>Language models reason fluently even over stale, truncated, or corrupted upstream partitions. As explored in
+          <a href="pipeline-green-ai-wrong-tracing-bad-answers-upstream-data.html">our analysis of tracing bad AI
+            answers back to upstream data</a>, an orchestration run that reports green while delivering yesterday's
+          incomplete snapshot will cause an agent to make confident, erroneous recommendations. Automated freshness
+          service-level agreements (SLAs), schema validation gates, and certified semantic model endorsements must run
+          ahead of inference so agents pause or attach explicit staleness warnings whenever upstream data fails quality
+          checks.</p>
+
+        <h3>5. Deploy a Tested Kill Switch and Human Approval Gate</h3>
+        <p>Every autonomous loop needs two hard circuit breakers. First, an administrative kill switch must allow
+          security or engineering teams to revoke an agent's token, disable its trigger flow, or cap its step and token
+          budget within seconds if behavior drifts. Second, organizations must separate reversible operations (reading
+          logs, drafting pull requests, retrying idempotent jobs) from irreversible actions (altering production
+          schemas, pushing code to protected branches, issuing external customer notices, or approving financial
+          transfers) and require explicit human approval before irreversible execution.</p>
+
+        <div class="download-card">
+          <h3>Download: 2027 AI &amp; Data Governance One-Page Checklist (.pdf)</h3>
+          <p style="margin:0; color:var(--clr-text-muted); font-size:0.98rem;">
+            A print-ready, single-page pre-deployment verification sheet covering all five control pillars across ten
+            actionable sign-off items for engineering, data, and security leads.
+          </p>
+          <a href="../assets/downloads/2027-ai-data-governance-checklist.pdf" download class="download-btn">Download
+            One-Page Governance Checklist (.pdf)</a>
+        </div>
+
+        <h2>Mapping the Five Controls to the Microsoft Stack</h2>
+
+        <p>For organizations operating on Microsoft Fabric, Microsoft Purview, and Microsoft Entra, official 2026
+          platform documentation maps cleanly onto these five controls without requiring custom security tooling from
+          scratch.</p>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Governance Control</th>
+              <th>Microsoft Stack Component</th>
+              <th>Operational Mechanism</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Dataset Ownership</strong></td>
+              <td>Microsoft Fabric &amp; Purview Unified Catalog</td>
+              <td>Assign domain owners, apply sensitivity labels, and mark vetted semantic models with <em>Approved for
+                  Copilot</em> endorsement badges.</td>
+            </tr>
+            <tr>
+              <td><strong>2. Identity &amp; Permissions</strong></td>
+              <td>Microsoft Entra Agent ID &amp; Fabric RLS/OLS</td>
+              <td>Provision dedicated service principals tied to mandatory human sponsors, enforce Conditional Access,
+                and preserve user-level Row-Level and Object-Level Security.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Searchable Audit Logs</strong></td>
+              <td>Microsoft Purview DSPM for AI &amp; Entra Audit Logs</td>
+              <td>Monitor prompts, responses, and agent interactions across Copilot in Fabric, Entra-registered agents,
+                and Copilot Studio via unified DLP and compliance logs.</td>
+            </tr>
+            <tr>
+              <td><strong>4. Quality &amp; Freshness Checks</strong></td>
+              <td>Fabric Data Activator &amp; Pipeline Metadata Gates</td>
+              <td>Validate row counts, partition timestamps, and schema contracts prior to downstream semantic refresh
+                or agent retrieval.</td>
+            </tr>
+            <tr>
+              <td><strong>5. Kill Switch &amp; Approvals</strong></td>
+              <td>Entra Identity Governance, Power Automate &amp; Admin Center</td>
+              <td>Revoke agent tokens via Entra, disable flows immediately, restrict subprocessor models in M365 Admin
+                Center, and insert Teams approval cards before risky mutations.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>A critical technical strength documented in Microsoft's 2026 Fabric governance guidance is that Copilot and
+          connected data agents inherit workspace permissions, Row-Level Security (RLS), and Object-Level Security (OLS)
+          rather than bypassing them. Even so, Microsoft's Purview Data Security Posture Management (DSPM) for AI
+          reveals a frequent organizational blind spot: if SharePoint libraries or Fabric workspaces were already
+          over-shared internally before AI rollout, inheriting existing permissions merely accelerates how quickly an
+          agent surfaces data a user should never have seen. Governance therefore begins with tightening underlying
+          access boundaries before activating AI endpoints.</p>
+
+        <h2>Real-World Walkthrough: Governing the 3am Pipeline-Triage Agent</h2>
+
+        <p>To see how these controls operate outside abstract policy frameworks, consider our earlier <a
+            href="power-automate-ai-pipeline-failure-3am.html">Power Automate pipeline-triage workflow</a>. In that
+          architecture, an Azure Data Factory or Microsoft Fabric pipeline failure triggers a cloud flow at 3:00 a.m.,
+          passes the error payload to an AI prompt action for severity classification, and branches automatically:
+          silent auto-retry for transient faults, a Microsoft Teams approval card for medium-severity issues, or an
+          immediate on-call page for high-severity failures, while logging every decision to a reporting table for Power
+          BI.</p>
+
+        <p>Applying the five 2027 governance controls transforms that helpful automation into a production-grade
+          controlled system:</p>
+
+        <ol>
+          <li><strong>Dataset Ownership:</strong> The triage log table and upstream Fabric Lakehouse tables carry
+            explicit domain owners inside the Purview Unified Catalog, ensuring that if the AI prompt misclassifies a
+            failure because an upstream schema changed, the on-call engineer knows immediately which team owns both the
+            source table and the triage dataset.</li>
+          <li><strong>Agent Identity and Permissions:</strong> Rather than running the Power Automate connections under
+            the original developer's personal M365 account (which breaks when that engineer changes teams and carries
+            excessive privileges), the flow authenticates via a dedicated <strong>Microsoft Entra Agent ID</strong>
+            service principal tied to the Data Platform Lead as sponsor, granted read access to pipeline run metadata
+            and restart permission solely on designated non-financial ingestion pipelines.</li>
+          <li><strong>Searchable Audit Logs:</strong> Every 3:00 a.m. triage event writes a structured JSON record
+            containing the pipeline run ID, classification label, confidence score, token usage, route taken, and
+            approver identity to a centralized Log Analytics or Fabric Delta table, indexed for Purview compliance
+            review without storing raw error row payloads containing customer records.</li>
+          <li><strong>Quality and Freshness Verification:</strong> When the flow triggers an automatic retry for a
+            transient connection timeout, a post-retry verification step checks that the target table's latest partition
+            timestamp and row-count delta fall within expected bounds before clearing the incident, preventing silent
+            partial loads from feeding morning executive AI briefings.</li>
+          <li><strong>Kill Switch and Approval Step:</strong> Auto-retry is capped strictly at one attempt per failure
+            window (eliminating infinite retry loops). Medium-severity faults requiring schema adjustments or manual
+            backfills halt at an adaptive Teams approval card, while an environment-level toggle in Power Platform Admin
+            Center lets on-call leads disable autonomous retries instantaneously during major cloud outages.</li>
+        </ol>
+
+        <h2>Common Governance Mistakes and How to Avoid Them</h2>
+
+        <p>As teams rush to formalize AI oversight ahead of 2027 audits, three recurring mistakes undermine otherwise
+          well-intentioned governance programs.</p>
+
+        <ul>
+          <li><strong>Governing by Policy Document Only:</strong> Publishing a 40-page Acceptable AI Use PDF while
+            leaving default tenant settings untouched, as illustrated by the December 9 Microsoft 365 Copilot
+            subprocessor switch, creates compliance theater. Controls only protect the organization when implemented in
+            Entra Conditional Access, Purview DLP policies, Fabric workspace permissions, and admin center
+            configurations.</li>
+          <li><strong>Logging Too Much Sensitive Data:</strong> In an effort to achieve complete observability, some
+            engineering teams dump entire raw prompts, retrieved documents, and database query results into plain-text
+            log tables. While verbose traces simplify debugging, they simultaneously duplicate regulated PII, financial
+            identifiers, and secrets into lower-security monitoring stores. Weighing forensic utility against privacy
+            exposure favors logging structured metadata, document IDs, and redacted previews rather than unmasked source
+            records.</li>
+          <li><strong>No Named Owner for AI Decisions:</strong> When an automated workflow misroutes a customer inquiry
+            or triggers an erroneous financial adjustment, unclear ownership turns a technical bug into an
+            organizational stalemate. Assigning a mandatory human sponsor in Entra Agent ID and pairing every automated
+            branch with an explicit escalation owner ensures accountability never evaporates between IT, security, and
+            business stakeholders.</li>
+        </ul>
+
+        <div class="callout-box warning">
+          <strong>Balancing Friction Against Shadow AI</strong>
+          Excessive governance friction carries its own operational cost. When security teams lock down every approved
+          workspace for months without offering clear pathways, business units frequently paste sensitive CSV exports
+          into unmonitored external browser chatbots. Combining fast, pre-approved sandboxes with automated Purview DLP
+          monitoring and a clear one-page promotion checklist keeps legitimate builders inside governed environments
+          without stalling delivery.
+        </div>
+
+        <h2>Conclusion</h2>
+
+        <p>The shift from adopting AI to governing it defines the operational agenda for 2027. Whether responding to
+          urgent platform defaults such as Microsoft's December 9 Copilot subprocessor update or designing long-running
+          autonomous workflows like a 3:00 a.m. pipeline-triage agent, organizations cannot rely on ad-hoc judgment or
+          static policy documents. By establishing clear dataset ownership, binding every agent to a verified identity,
+          maintaining searchable yet privacy-conscious audit logs, gating inference on data freshness, and enforcing
+          tested kill switches and human approvals across Microsoft Purview, Fabric, and Entra, teams can scale
+          production AI with confidence and verifiable control.</p>
+
+      </div>
+
+      <!-- Author Bio Section -->
+      <div
+        style="margin-top: 2.5rem; padding: 1.5rem; background: rgba(59,130,246,0.03); border-radius: var(--radius-m); border: 1px solid rgba(59,130,246,0.08);">
+        <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem; color: var(--clr-text-main);">About the Author</h3>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0 0 0.5rem 0;">
+          <strong>Jieun Park</strong> is an agentic AI engineer and business intelligence professional.
+        </p>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0;">
+          Jieun specializes in building LLM-powered SaaS applications and RAG (Retrieval-Augmented Generation)
+          systems that turn complex data into actionable intelligence. With a dual focus on AI engineering and
+          business intelligence strategy, she bridges the gap between cutting-edge AI development and
+          real-world business impact. Her work spans the full lifecycle from architecting intelligent
+          pipelines to delivering insights that drive decisions.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer style="padding:var(--space-l) 0;border-top:1px solid var(--clr-surface-alt);margin-top:var(--space-xl);">
+    <div class="container" style="text-align:center;">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <p style="color:var(--clr-text-muted);margin:var(--space-s) 0;">Providing clarity through data.</p>
+      <p style="font-size:0.875rem;color:var(--clr-text-muted);">&copy; 2026 Data Analytics &amp; Beyond. All
+        rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    window.addEventListener('scroll', () => {
+      const header = document.querySelector('.site-header');
+      if (window.scrollY > 50) {
+        header.classList.add('scrolled');
+        header.style.background = 'rgba(15, 23, 42, 0.9)';
+      } else {
+        header.classList.remove('scrolled');
+        header.style.background = 'rgba(30, 41, 59, 0.7)';
+      }
+    });
+  </script>
+</body>
+
+</html>
