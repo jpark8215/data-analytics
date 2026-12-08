@@ -243,13 +243,14 @@
           and EFTA Microsoft 365 Copilot tenants where administrators have not made an explicit choice, while retiring
           the "Apps only" option and migrating those tenants to "All users." The data-residency outcome differs by
           region, though: for EU and EFTA tenants, Anthropic's processing of Claude requests is moving into the EU Data
-          Boundary starting in early December 2026, while UK tenants sit outside that arrangement entirely — Claude
+          Boundary starting in early December 2026, while UK tenants sit outside that arrangement entirely, Claude
           processing for UK organizations continues to occur in the United States regardless of the December 9 default
           change. Because Anthropic operates as a Microsoft subprocessor, legal and IT administrators in all three
           regions must actively inspect their tenant setting under
           <code>Microsoft 365 admin center &gt; Copilot &gt; Settings &gt; View all &gt; AI providers operating as Microsoft subprocessors &gt; Anthropic</code>
-          before default behavior shifts beneath their compliance posture — but UK teams specifically should not assume
-          opting into the December 9 default gets them EU Data Boundary-equivalent protection, because it doesn't.</p>
+          before default behavior shifts beneath their compliance posture, but UK teams specifically should not assume
+          opting into the December 9 default gets them EU Data Boundary-equivalent protection, because it doesn't.
+        </p>
 
         <p>That single configuration deadline illustrates why the enterprise AI conversation has pivoted decisively from
           adoption to control. Throughout 2024 and 2025, organizations treated generative AI primarily as an
@@ -316,7 +317,8 @@
           incomplete snapshot will cause an agent to make confident, erroneous recommendations. Automated freshness
           service-level agreements (SLAs), schema validation gates, and certified semantic model endorsements must run
           ahead of inference so agents pause or attach explicit staleness warnings whenever upstream data fails quality
-          checks.</p>
+          checks.
+        </p>
 
         <h3>5. Deploy a Tested Kill Switch and Human Approval Gate</h3>
         <p>Every autonomous loop needs two hard circuit breakers. First, an administrative kill switch must allow
