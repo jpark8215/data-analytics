@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How to Fine-Tune an Open LLM on Your Own Data with Hugging Face: A Practical LoRA and QLoRA Walkthrough (and When You Shouldn't) | Data Analytics &amp; Beyond</title>
+  <meta name="description"
+    content="A data-first walkthrough of fine-tuning open LLMs with Hugging Face PEFT and TRL using LoRA and 4-bit QLoRA: dataset curation, PII filtering, pinned 2026 APIs, side-by-side evaluation, adapter merging, and a companion Colab notebook.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/blog.css">
+
+  <!-- SEO & JSON-LD Schema -->
+  <meta property="og:title" content="How to Fine-Tune an Open LLM on Your Own Data with Hugging Face: A Practical LoRA and QLoRA Walkthrough (and When You Shouldn't)">
+  <meta property="og:description" content="A data-first walkthrough of fine-tuning open LLMs with Hugging Face PEFT and TRL using LoRA and 4-bit QLoRA, including dataset prep scripts, GPU sizing, side-by-side evaluation, and a Colab/GitHub notebook.">
+  <meta property="og:image" content="https://jpark8215.github.io/data-analytics/assets/images/llm_finetuning_lora_qlora.jpg">
+  <meta property="og:url" content="https://jpark8215.github.io/data-analytics/blogs/fine-tune-open-llm-hugging-face-lora-qlora.html">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://jpark8215.github.io/data-analytics/blogs/fine-tune-open-llm-hugging-face-lora-qlora.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to Fine-Tune an Open LLM on Your Own Data with Hugging Face: A Practical LoRA and QLoRA Walkthrough (and When You Shouldn't)",
+    "description": "A data-first walkthrough of fine-tuning open LLMs with Hugging Face PEFT and TRL using LoRA and 4-bit QLoRA, including dataset prep scripts, GPU sizing, side-by-side evaluation, and a Colab/GitHub notebook.",
+    "image": "https://jpark8215.github.io/data-analytics/assets/images/llm_finetuning_lora_qlora.jpg",
+    "datePublished": "2026-12-09",
+    "author": {
+      "@type": "Person",
+      "name": "Jieun Park",
+      "jobTitle": "AI Engineer and Director of Business Intelligence",
+      "url": "https://www.linkedin.com/in/developerjp/"
+    }
+  }
+  </script>
+
+  <style>
+    .post-container {
+      max-width: var(--content-width);
+      margin: var(--space-xl) auto;
+      padding: 0 var(--space-m);
+    }
+
+    .post-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+    }
+
+    .post-meta {
+      color: var(--clr-text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .post-image {
+      width: 100%;
+      border-radius: var(--radius-l);
+      margin-bottom: var(--space-xl);
+      box-shadow: var(--shadow-md);
+    }
+
+    .post-content {
+      font-size: 1.125rem;
+      line-height: 1.8;
+      color: var(--clr-text-main);
+    }
+
+    .post-content h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-xl) 0 var(--space-m);
+    }
+
+    .post-content h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-l) 0 var(--space-s);
+    }
+
+    .post-content p {
+      margin-bottom: var(--space-m);
+    }
+
+    .post-content ul,
+    .post-content ol {
+      margin: var(--space-s) 0 var(--space-m) 1.75rem;
+    }
+
+    .post-content li {
+      margin-bottom: 0.55rem;
+    }
+
+    .post-content code {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 4px;
+      padding: 0.15em 0.4em;
+      font-size: 0.9em;
+      font-family: 'Courier New', monospace;
+      color: #93c5fd;
+    }
+
+    .post-content pre {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: var(--radius-m);
+      padding: 1.35rem 1.5rem;
+      overflow-x: auto;
+      margin: var(--space-m) 0 var(--space-l);
+    }
+
+    .post-content pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      line-height: 1.65;
+    }
+
+    .diagram-wrap {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: var(--radius-m);
+      padding: 1.5rem;
+      margin: var(--space-l) 0;
+      overflow-x: auto;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: var(--space-m) 0 var(--space-l);
+      font-size: 0.95rem;
+    }
+
+    .comparison-table th {
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      padding: 0.8rem 1rem;
+      text-align: left;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      border-bottom: 2px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .comparison-table td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--clr-text-muted);
+      vertical-align: top;
+    }
+
+    .comparison-table tr:nth-child(even) td {
+      background: rgba(99, 102, 241, 0.04);
+    }
+
+    .callout-box {
+      background: rgba(59, 130, 246, 0.07);
+      border-left: 3px solid var(--clr-primary);
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+      padding: 1.1rem 1.35rem;
+      margin: 1.5rem 0;
+      font-size: 0.98rem;
+      color: var(--clr-text-muted);
+    }
+
+    .callout-box.warning {
+      background: rgba(245, 158, 11, 0.07);
+      border-left-color: #f59e0b;
+    }
+
+    .callout-box strong {
+      color: var(--clr-text-main);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    .artifact-card {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: var(--radius-m);
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .artifact-card h3 {
+      margin: 0 0 0.5rem 0 !important;
+      font-size: 1.25rem !important;
+      color: #6ee7b7 !important;
+    }
+
+    .artifact-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .artifact-btn {
+      display: inline-block;
+      background: #10b981;
+      color: #0f172a !important;
+      font-weight: 700;
+      padding: 0.65rem 1.2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.92rem;
+    }
+
+    .artifact-btn.secondary {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd !important;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header glass">
+    <div class="container nav-container">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../index.html#topics" class="nav-link">Topics</a></li>
+        </ul>
+      </nav>
+      <a href="https://www.linkedin.com/in/developerjp/" target="_blank" class="btn btn-outline"
+        style="padding:0.5rem 1rem;font-size:0.875rem;">LinkedIn</a>
+    </div>
+  </header>
+
+  <main class="post-container">
+    <a href="../index.html" class="back-link">&#8592; Back to Insights</a>
+
+    <article>
+      <header class="post-header">
+        <span class="blog-card-tag" style="background:rgba(16,185,129,0.2);color:#34d399;">Engineering</span>
+        <h1 class="hero-title" style="font-size:2.5rem;margin-top:1rem;">
+          How to Fine-Tune an Open LLM on Your Own Data with Hugging Face: A Practical LoRA and QLoRA Walkthrough (and When You Shouldn't)
+        </h1>
+        <p style="color:var(--clr-text-muted);font-size:1.125rem;margin-top:1rem;">
+          Most fine-tuning guides load a toy dataset and stop the moment training finishes. For data teams, the real work begins before the first gradient step and continues after the last checkpoint: curating clean examples, choosing the right memory profile, evaluating against regressions, and serving the result privately.
+        </p>
+        <p class="post-meta">Published: <time datetime="2026-12-09">December 9, 2026</time></p>
+      </header>
+
+      <img src="../assets/images/llm_finetuning_lora_qlora.jpg"
+        alt="Minimalist isometric deep-blue cube flanked by two glowing emerald-teal thin adapter plates on a dark navy background, representing lightweight LoRA adapters attached to a frozen base model."
+        class="post-image">
+
+      <div class="post-content">
+
+        <p>Most introductory tutorials treat large language model fine-tuning as a five-minute exercise on a clean, pre-packaged benchmark dataset, concluding triumphantly as soon as the terminal prints "training complete." In real data engineering environments, however, that approach leaves teams unprepared for every problem that actually determines production quality. Raw corporate records contain duplicate tickets, inconsistent formatting, and sensitive identifiers; GPU memory varies sharply with sequence length; and a dropping training loss says nothing about whether the resulting model broke general reasoning elsewhere. This guide approaches fine-tuning as an end-to-end data pipeline, serving as the natural companion to <a href="hugging-face-nvidia-nim-private-openai-api-gpu.html">our step-by-step guide on serving any Hugging Face model privately with NVIDIA NIM</a>, because a custom-tuned model is often precisely what regulated teams want to host behind their own firewall.</p>
+
+        <p>Fortunately, the open-source tooling required has consolidated dramatically. In practice, Hugging Face <strong>PEFT</strong> (Parameter-Efficient Fine-Tuning) paired with <strong>TRL</strong> (Transformer Reinforcement Learning) covers roughly 90% of real-world enterprise fine-tuning workflows: PEFT constructs the lightweight LoRA adapter layers, while TRL provides the supervised fine-tuning (<code>SFTTrainer</code>) and preference-alignment (<code>DPOTrainer</code>) loops.</p>
+
+        <h2>Should You Fine-Tune at All?</h2>
+
+        <p>Before installing a single library or provisioning a GPU, an engineering team should ask whether fine-tuning is actually the right tool. Prompt engineering and Retrieval-Augmented Generation (RAG) resolve the majority of enterprise use cases faster, at lower maintenance cost, and with far easier rollback than modifying model weights. Because fine-tuning bakes patterns into parameters rather than updating a document index, it is poorly suited for teaching a model rapidly changing facts such as daily inventory counts, current HR policies, or live ticket statuses.</p>
+
+        <p>Conversely, fine-tuning becomes genuinely compelling when an organization encounters one of three specific requirements: enforcing a strict, consistent output format or domain tone without burning thousands of few-shot prompt tokens; teaching a model narrow, specialized classification or extraction behavior (such as clinical coding rules or proprietary SQL dialects); or distilling a complex workflow from an expensive frontier model down to an 8B open model to cut latency and unit inference cost at scale.</p>
+
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 780 180" xmlns="http://www.w3.org/2000/svg"
+            style="width:100%;min-width:580px;max-width:780px;display:block;margin:0 auto;">
+            <defs>
+              <marker id="arr-b" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <polygon points="0 0, 8 3, 0 6" fill="#60a5fa" />
+              </marker>
+              <marker id="arr-g" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                <polygon points="0 0, 8 3, 0 6" fill="#34d399" />
+              </marker>
+            </defs>
+
+            <!-- Node 1 -->
+            <rect x="12" y="42" width="166" height="84" rx="8" fill="rgba(59,130,246,0.13)" stroke="#60a5fa" stroke-width="1.5" />
+            <text x="95" y="68" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11.5" font-weight="700" fill="#93c5fd">1. START WITH PROMPT</text>
+            <text x="95" y="88" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">Can clear instructions +</text>
+            <text x="95" y="103" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">3-5 examples solve it?</text>
+
+            <line x1="178" y1="84" x2="208" y2="84" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr-b)" />
+
+            <!-- Node 2 -->
+            <rect x="213" y="42" width="166" height="84" rx="8" fill="rgba(245,158,11,0.13)" stroke="#f59e0b" stroke-width="1.5" />
+            <text x="296" y="68" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11.5" font-weight="700" fill="#fbbf24">2. MISSING FACTS?</text>
+            <text x="296" y="88" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">Need fresh docs or DB</text>
+            <text x="296" y="103" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">grounding? Use RAG first.</text>
+
+            <line x1="379" y1="84" x2="409" y2="84" stroke="#60a5fa" stroke-width="1.5" marker-end="url(#arr-b)" />
+
+            <!-- Node 3 -->
+            <rect x="414" y="42" width="166" height="84" rx="8" fill="rgba(139,92,246,0.14)" stroke="#a78bfa" stroke-width="1.5" />
+            <text x="497" y="68" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11.5" font-weight="700" fill="#c4b5fd">3. STYLE OR COST?</text>
+            <text x="497" y="88" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">Consistent format, narrow</text>
+            <text x="497" y="103" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">skill, or high-volume SLA?</text>
+
+            <line x1="580" y1="84" x2="610" y2="84" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr-g)" />
+
+            <!-- Node 4 -->
+            <rect x="615" y="42" width="153" height="84" rx="8" fill="rgba(16,185,129,0.14)" stroke="#34d399" stroke-width="1.5" />
+            <text x="691" y="68" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11.5" font-weight="700" fill="#6ee7b7">4. FINE-TUNE (LoRA)</text>
+            <text x="691" y="88" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">Curate 200+ clean rows</text>
+            <text x="691" y="103" text-anchor="middle" font-family="Inter,sans-serif" font-size="10" fill="#cbd5e1">&amp; run held-out eval.</text>
+
+            <text x="390" y="158" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="#94a3b8">Decision Flow: Exhaust zero-training options before taking on dataset curation and adapter maintenance.</text>
+          </svg>
+        </div>
+
+        <h2>Pick a Method and Size It to Your Hardware</h2>
+
+        <p>Once fine-tuning is justified, choosing the training method is primarily a memory-engineering trade-off among full fine-tuning, standard LoRA, and 4-bit QLoRA.</p>
+
+        <ul>
+          <li><strong>Full Fine-Tuning:</strong> Updates every parameter in the base model. While capable of maximum adaptation on massive domain shifts, storing weights, gradients, and Adam optimizer states requires multi-GPU clusters even for medium-sized models and risks overwriting general capabilities.</li>
+          <li><strong>LoRA (Low-Rank Adaptation):</strong> Freezes the original 16-bit base model weights and injects small trainable rank-decomposition matrices alongside existing linear layers. Because only a small fraction of parameters (often under 1% to 2%) receive gradient updates, optimizer memory shrinks dramatically while preserving baseline knowledge.</li>
+          <li><strong>QLoRA (Quantized LoRA):</strong> Compresses the frozen base model down to 4-bit NormalFloat (<code>nf4</code>) precision using double quantization while keeping the trainable LoRA adapters in 16-bit (<code>bfloat16</code> or <code>float16</code>). That single change allows a 70B-class fine-tune to fit onto a single 80 GB GPU, and allows an 8B model such as <code>Qwen/Qwen3-8B</code> to train comfortably on a single 16 GB consumer or cloud GPU.</li>
+        </ul>
+
+        <p>The table below summarizes practical GPU-to-model pairings. Treat all VRAM estimates as <strong>ballpark figures</strong> rather than fixed guarantees, because actual peak memory varies substantially with sequence length (<code>max_length</code>), micro-batch size, gradient checkpointing, and whether packing is enabled.</p>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Model Size (Example)</th>
+              <th>Standard 16-Bit LoRA</th>
+              <th>4-Bit QLoRA</th>
+              <th>Typical Single-GPU Fit (QLoRA)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>7B Class</strong> (e.g., 7B Instruct)</td>
+              <td>~16 GB VRAM (guide estimate)</td>
+              <td>~6 GB to 12 GB VRAM</td>
+              <td>T4 (16 GB), RTX 4060 Ti / 4080 (16 GB)</td>
+            </tr>
+            <tr>
+              <td><strong>8B Class</strong> (e.g., <code>Qwen/Qwen3-8B</code>)</td>
+              <td>~24 GB to 32 GB VRAM</td>
+              <td>~12 GB to 16 GB VRAM</td>
+              <td>RTX 4080 (16 GB), L4 (24 GB), RTX 4090 (24 GB)</td>
+            </tr>
+            <tr>
+              <td><strong>14B to 32B Class</strong></td>
+              <td>~48 GB to 80+ GB VRAM</td>
+              <td>~20 GB to 36 GB VRAM</td>
+              <td>A10G / L4 (24 GB for 14B), L40S / A6000 (48 GB for 32B)</td>
+            </tr>
+            <tr>
+              <td><strong>70B Class</strong></td>
+              <td>Multi-GPU cluster required</td>
+              <td>~48 GB to 75 GB VRAM</td>
+              <td>Single A100 or H100 (80 GB)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Build the Dataset: Where Quality Is Decided</h2>
+
+        <p>Data engineering discipline matters far more than hyperparameter tuning. For narrow formatting or classification tasks, a few hundred high-quality, consistently formatted examples is a sensible starting point, provided you hold out 10% to 15% of records cleanly before training for evaluation. Conversely, pouring 50,000 noisy, contradictory chat logs into a fine-tune simply teaches the model to reproduce inconsistent habits.</p>
+
+        <p>A reliable preparation pipeline processes raw records through four sequential stages before touching the trainer: whitespace normalization and empty-record removal, exact and normalized deduplication so the model does not memorize repeated boilerplate, regex or classifier-based PII scrubbing to strip emails, phone numbers, SSNs, and API keys, and conversion into Hugging Face conversational <code>messages</code> format followed by token-length auditing against your target <code>max_length</code>. The complete standalone script <a href="https://github.com/jpark8215/data-analytics/blob/main/scripts/llm-finetuning-lora-qlora/prepare_dataset.py" target="_blank" rel="noopener"><code>prepare_dataset.py</code></a> in our companion repository automates all four checks.</p>
+
+        <pre><code># Excerpt from scripts/llm-finetuning-lora-qlora/prepare_dataset.py
+ds = Dataset.from_list(cleaned_rows).train_test_split(test_size=0.1, seed=42)
+ds["train"].to_json("./prepared_data/train.jsonl")
+ds["test"].to_json("./prepared_data/eval.jsonl")
+
+tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B")
+lengths = [len(tokenizer.apply_chat_template(ex["messages"], tokenize=True)) for ex in ds["train"]]
+print(f"Max token length: {max(lengths)}")</code></pre>
+
+        <h2>Set Up the Environment and Pin Versions</h2>
+
+        <div class="callout-box warning">
+          <strong>Important Caution on Library Version Drift</strong>
+          The Hugging Face fine-tuning stack evolves rapidly. Older tutorials frequently disagree on argument names, passing <code>max_seq_length</code> instead of <code>max_length</code> or passing <code>tokenizer=</code> instead of <code>processing_class=</code> to <code>SFTTrainer</code>. Always pin your dependency versions, verify current official TRL and PEFT documentation before running a training job, and treat every hyperparameter below as a starting point rather than a universal default.
+        </div>
+
+        <p>Install the verified late-2026 package releases and confirm CUDA sees your GPU in one step:</p>
+
+        <pre><code>pip install transformers==5.27.0 peft==0.22.0 trl==1.13.0 datasets==5.2.0 bitsandbytes==0.50.2 accelerate==1.16.0
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"</code></pre>
+
+        <h2>Configure LoRA: Rank, Alpha, Dropout, and All-Linear Adaptation</h2>
+
+        <p>Four settings govern how a LoRA adapter behaves during training:</p>
+
+        <ul>
+          <li><strong><code>r</code> (Rank):</strong> Controls the bottleneck dimension of the trainable adapter matrices. Values of <code>8</code> to <code>16</code> work well for formatting and classification, whereas <code>32</code> or <code>64</code> add capacity for dense domain adaptation at slightly higher memory cost.</li>
+          <li><strong><code>lora_alpha</code>:</strong> Scales the adapter updates relative to the frozen base weights (a common starting heuristic sets <code>lora_alpha</code> to <code>2 * r</code>, such as <code>r=16</code> and <code>lora_alpha=32</code>).</li>
+          <li><strong><code>lora_dropout</code>:</strong> Applies light regularization (such as <code>0.05</code>) inside adapter layers to curb memorization on smaller datasets.</li>
+          <li><strong><code>target_modules="all-linear"</code>:</strong> Many older tutorials still restrict LoRA solely to attention projections (such as <code>["q_proj", "v_proj"]</code>). However, both empirical research (including Dettmers et al.'s QLoRA findings and Biderman et al.'s study <em>LoRA Learns Less and Forgets Less</em>) and official Hugging Face PEFT documentation demonstrate that adapting only attention matrices underperforms targeting all linear layers across attention and MLP feed-forward blocks. Setting <code>target_modules="all-linear"</code> automatically adapts every linear layer across Qwen, Llama, and Mistral architectures while excluding output heads such as <code>lm_head</code>.</li>
+        </ul>
+
+        <h2>Train with TRL <code>SFTTrainer</code> (LoRA and QLoRA)</h2>
+
+        <p>Using current TRL <code>1.13.0</code> conventions, <code>max_length</code> lives inside <code>SFTConfig</code> and the tokenizer passes into <code>SFTTrainer</code> via <code>processing_class</code>. The compact script below fine-tunes <code>Qwen/Qwen3-8B</code> (an 8.2B-parameter open-weights model released in the Qwen3 family with native 32K context support) using standard 16-bit LoRA on a 24 GB+ GPU:</p>
+
+        <pre><code>from datasets import load_dataset
+from transformers import AutoTokenizer
+from peft import LoraConfig
+from trl import SFTConfig, SFTTrainer
+
+MODEL_ID = "Qwen/Qwen3-8B"
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
+train_ds = load_dataset("json", data_files="./prepared_data/train.jsonl", split="train")
+eval_ds = load_dataset("json", data_files="./prepared_data/eval.jsonl", split="train")
+
+trainer = SFTTrainer(
+    model=MODEL_ID,
+    train_dataset=train_ds,
+    eval_dataset=eval_ds,
+    processing_class=tokenizer,
+    args=SFTConfig(
+        output_dir="./adapter",
+        max_length=2048,
+        learning_rate=1e-4,
+        num_train_epochs=2,
+        per_device_train_batch_size=2,
+        gradient_accumulation_steps=8,
+        eval_strategy="steps",
+        eval_steps=25,
+        save_strategy="steps",
+        save_steps=25,
+        load_best_model_at_end=True,
+        bf16=True,
+        packing=True,
+    ),
+    peft_config=LoraConfig(
+        r=16,
+        lora_alpha=32,
+        lora_dropout=0.05,
+        target_modules="all-linear",
+        bias="none",
+        task_type="CAUSAL_LM",
+    ),
+)
+
+trainer.train()
+trainer.save_model("./adapter")</code></pre>
+
+        <h3>Adding the 4-Bit QLoRA Variant</h3>
+
+        <p>When your workstation only has 16 GB of VRAM, load the base model through <code>BitsAndBytesConfig</code> before passing it into <code>SFTTrainer</code>. Quantizing base weights to 4-bit <code>nf4</code> cuts memory footprint substantially, at the trade-off of somewhat slower training throughput due to on-the-fly dequantization during matrix multiplications:</p>
+
+        <pre><code>import torch
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+
+bnb_config = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_compute_dtype=torch.bfloat16,
+    bnb_4bit_use_double_quant=True,
+)
+
+qlora_model = AutoModelForCausalLM.from_pretrained(
+    MODEL_ID,
+    quantization_config=bnb_config,
+    device_map="auto",
+)</code></pre>
+
+        <h2>Watch the Training Run and Spot Overfitting Early</h2>
+
+        <p>Monitoring loss curves during training prevents wasting hours on a memorizing checkpoint. In a healthy supervised fine-tune, both training loss and evaluation loss decline together smoothly across the first one to two epochs. If training loss continues falling toward zero while evaluation loss flattens and begins climbing, the adapter has started memorizing phrasing in your training rows rather than learning generalizable patterns. Configuring <code>eval_strategy="steps"</code> alongside <code>load_best_model_at_end=True</code> automatically restores the checkpoint with the lowest validation loss rather than blindly saving the final step.</p>
+
+        <h2>Evaluate Honestly: Held-Out Tasks Plus General Regressions</h2>
+
+        <p>A lower cross-entropy loss number does not guarantee that a model is ready for production. Before deploying any fine-tuned checkpoint, generate side-by-side completions from both the frozen base model and the fine-tuned adapter across two complementary test suites: your held-out domain evaluation split and a compact regression suite of 15 to 25 general reasoning, formatting, and safety prompts. Checking general regressions catches "catastrophic forgetting," where a model becomes marginally better at emitting your custom JSON schema while losing basic instruction-following or arithmetic reliability.</p>
+
+        <p>Connecting these side-by-side evaluation checks back to structured observability ensures repeatability across iterations. Readers building continuous evaluation harnesses can apply the same multi-turn regression patterns described in <a href="testing-your-copilot-agent-evaluation-insights.html">our guide to evaluating agents before launch</a> and <a href="pipeline-green-ai-wrong-tracing-bad-answers-upstream-data.html">our post on tracing bad AI outputs back to upstream data</a>.</p>
+
+        <h2>Merge or Serve Adapters (and Deploy Privately)</h2>
+
+        <p>Once evaluation confirms a genuine improvement, teams choose between two deployment patterns depending on operational complexity:</p>
+
+        <ul>
+          <li><strong>Merge into Standalone Weights:</strong> Calling <code>AutoPeftModelForCausalLM.from_pretrained("./adapter").merge_and_unload()</code> folds the LoRA matrices back into the base weights, yielding a standard Hugging Face model directory. Merging simplifies serving behind vLLM or <a href="hugging-face-nvidia-nim-private-openai-api-gpu.html">an on-premises NVIDIA NIM container</a> with zero adapter overhead, though it requires storing a full copy of the model per task.</li>
+          <li><strong>Serve Adapters Dynamically:</strong> Keeping the base model frozen in GPU memory while loading small LoRA adapters dynamically allows one GPU server to route requests across multiple specialized tasks or business units at minimal extra VRAM, at the cost of slightly more complex serving configuration and request routing.</li>
+        </ul>
+
+        <pre><code>from peft import AutoPeftModelForCausalLM
+
+merged = AutoPeftModelForCausalLM.from_pretrained("./adapter", torch_dtype=torch.bfloat16, device_map="auto")
+merged = merged.merge_and_unload()
+merged.save_pretrained("./merged_qwen3_8b")
+tokenizer.save_pretrained("./merged_qwen3_8b")
+
+# Push privately to Hugging Face Hub for private vLLM or NVIDIA NIM deployment:
+# merged.push_to_hub("your-org/qwen3-8b-custom-sft", private=True)</code></pre>
+
+        <h2>Common Fine-Tuning Failures and Fixes</h2>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Failure Symptom</th>
+              <th>Probable Root Cause</th>
+              <th>Practical Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>CUDA Out-of-Memory (OOM)</strong></td>
+              <td>Batch size or <code>max_length</code> exceeds GPU VRAM</td>
+              <td>Switch to 4-bit QLoRA, lower <code>per_device_train_batch_size</code> to 1, raise <code>gradient_accumulation_steps</code>, or cap <code>max_length</code> at 1024.</td>
+            </tr>
+            <tr>
+              <td><strong>Model Repeats Phrases Indefinitely</strong></td>
+              <td>Missing or mismatched <code>eos_token</code> during template formatting</td>
+              <td>Verify <code>tokenizer.apply_chat_template</code> appends the model's exact end-of-turn stop token on every training sample.</td>
+            </tr>
+            <tr>
+              <td><strong>Ignores Chat Template / Role Tags</strong></td>
+              <td>Training on raw concatenated strings instead of structured <code>messages</code></td>
+              <td>Format inputs as <code>{"messages": [...]}</code> and pass <code>processing_class=tokenizer</code> into <code>SFTTrainer</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Overfits Tiny Dataset Quickly</strong></td>
+              <td>Too many epochs or overly high learning rate on &lt; 200 rows</td>
+              <td>Cap epochs at 1 to 2, reduce <code>learning_rate</code> to <code>5e-5</code>, raise <code>lora_dropout</code> to <code>0.1</code>, and expand clean training variety.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="artifact-card">
+          <h3>Companion GitHub Scripts &amp; Colab-Ready Notebook</h3>
+          <p style="margin:0; color:var(--clr-text-muted); font-size:0.98rem;">
+            Download or inspect the full dataset curation script (<code>prepare_dataset.py</code>) and the pinned 2026 LoRA/QLoRA training, evaluation, and merging notebook (<code>finetune_lora_qlora.ipynb</code>) in the companion repository:
+          </p>
+          <div class="artifact-links">
+            <a href="https://github.com/jpark8215/data-analytics/blob/main/scripts/llm-finetuning-lora-qlora/finetune_lora_qlora.ipynb"
+              target="_blank" rel="noopener" class="artifact-btn">Open Notebook on GitHub (.ipynb)</a>
+            <a href="https://github.com/jpark8215/data-analytics/blob/main/scripts/llm-finetuning-lora-qlora/prepare_dataset.py"
+              target="_blank" rel="noopener" class="artifact-btn secondary">View Dataset Prep Script (.py)</a>
+          </div>
+        </div>
+
+        <h2>Conclusion</h2>
+
+        <p>Fine-tuning an open LLM on internal data has become remarkably accessible on a single workstation GPU, provided teams respect the data engineering discipline underneath it. By starting with prompting and RAG before committing to training, scrubbing duplicates and PII before formatting chat records, pinning current TRL and PEFT parameters, adapting all linear layers, and evaluating side-by-side outputs against both domain goals and general regressions, data teams can produce reliable, privately hosted specialists ready for production serving.</p>
+
+      </div>
+
+      <!-- Author Bio Section -->
+      <div
+        style="margin-top: 2.5rem; padding: 1.5rem; background: rgba(59,130,246,0.03); border-radius: var(--radius-m); border: 1px solid rgba(59,130,246,0.08);">
+        <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem; color: var(--clr-text-main);">About the Author</h3>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0 0 0.5rem 0;">
+          <strong>Jieun Park</strong> is an agentic AI engineer and business intelligence professional.
+        </p>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0;">
+          Jieun specializes in building LLM-powered SaaS applications and RAG (Retrieval-Augmented Generation)
+          systems that turn complex data into actionable intelligence. With a dual focus on AI engineering and
+          business intelligence strategy, she bridges the gap between cutting-edge AI development and
+          real-world business impact. Her work spans the full lifecycle from architecting intelligent
+          pipelines to delivering insights that drive decisions.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer style="padding:var(--space-l) 0;border-top:1px solid var(--clr-surface-alt);margin-top:var(--space-xl);">
+    <div class="container" style="text-align:center;">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <p style="color:var(--clr-text-muted);margin:var(--space-s) 0;">Providing clarity through data.</p>
+      <p style="font-size:0.875rem;color:var(--clr-text-muted);">&copy; 2026 Data Analytics &amp; Beyond. All
+        rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    window.addEventListener('scroll', () => {
+      const header = document.querySelector('.site-header');
+      if (window.scrollY > 50) {
+        header.classList.add('scrolled');
+        header.style.background = 'rgba(15, 23, 42, 0.9)';
+      } else {
+        header.classList.remove('scrolled');
+        header.style.background = 'rgba(30, 41, 59, 0.7)';
+      }
+    });
+  </script>
+</body>
+
+</html>
