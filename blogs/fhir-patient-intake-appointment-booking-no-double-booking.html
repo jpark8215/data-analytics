@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build a Patient Intake and Appointment-Booking Flow on FHIR: From Questionnaire to Slot to Appointment, Without
+    Double-Booking | Data Analytics &amp; Beyond</title>
+  <meta name="description"
+    content="A step-by-step engineering guide to building clinic intake and scheduling on HL7 FHIR (HAPI FHIR v9.0.0): Schedule, Timing, Slot search, Questionnaire extraction, atomic transaction Bundles, If-Match double-booking prevention, HIPAA-safe reminders, HL7 v2 SIU bridging, and Power BI metrics.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/blog.css">
+
+  <!-- SEO & JSON-LD Schema -->
+  <meta property="og:title"
+    content="Build a Patient Intake and Appointment-Booking Flow on FHIR: From Questionnaire to Slot to Appointment, Without Double-Booking">
+  <meta property="og:description"
+    content="Step-by-step FHIR patient intake and scheduling walkthrough using HAPI FHIR v9.0.0, SDC extraction, If-Match concurrency control, Argonaut Scheduling context, HIPAA-safe reminders, and Power BI clinic metrics.">
+  <meta property="og:image"
+    content="https://jpark8215.github.io/data-analytics/assets/images/fhir_intake_booking_flow.jpg">
+  <meta property="og:url"
+    content="https://jpark8215.github.io/data-analytics/blogs/fhir-patient-intake-appointment-booking-no-double-booking.html">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical"
+    href="https://jpark8215.github.io/data-analytics/blogs/fhir-patient-intake-appointment-booking-no-double-booking.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Build a Patient Intake and Appointment-Booking Flow on FHIR: From Questionnaire to Slot to Appointment, Without Double-Booking",
+    "description": "Step-by-step FHIR patient intake and scheduling walkthrough using HAPI FHIR v9.0.0, SDC extraction, If-Match concurrency control, Argonaut Scheduling context, HIPAA-safe reminders, and Power BI clinic metrics.",
+    "image": "https://jpark8215.github.io/data-analytics/assets/images/fhir_intake_booking_flow.jpg",
+    "datePublished": "2026-12-15",
+    "author": {
+      "@type": "Person",
+      "name": "Jieun Park",
+      "jobTitle": "AI Engineer and Director of Business Intelligence",
+      "url": "https://www.linkedin.com/in/developerjp/"
+    }
+  }
+  </script>
+
+  <style>
+    .post-container {
+      max-width: var(--content-width);
+      margin: var(--space-xl) auto;
+      padding: 0 var(--space-m);
+    }
+
+    .post-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+    }
+
+    .post-meta {
+      color: var(--clr-text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .post-image {
+      width: 100%;
+      border-radius: var(--radius-l);
+      margin-bottom: var(--space-xl);
+      box-shadow: var(--shadow-md);
+    }
+
+    .post-content {
+      font-size: 1.125rem;
+      line-height: 1.8;
+      color: var(--clr-text-main);
+    }
+
+    .post-content h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-xl) 0 var(--space-m);
+    }
+
+    .post-content h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-l) 0 var(--space-s);
+    }
+
+    .post-content p {
+      margin-bottom: var(--space-m);
+    }
+
+    .post-content ul,
+    .post-content ol {
+      margin: var(--space-s) 0 var(--space-m) 1.75rem;
+    }
+
+    .post-content li {
+      margin-bottom: 0.55rem;
+    }
+
+    .post-content code {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 4px;
+      padding: 0.15em 0.4em;
+      font-size: 0.9em;
+      font-family: 'Courier New', monospace;
+      color: #93c5fd;
+    }
+
+    .post-content pre {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: var(--radius-m);
+      padding: 1.35rem 1.5rem;
+      overflow-x: auto;
+      margin: var(--space-m) 0 var(--space-l);
+    }
+
+    .post-content pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.87rem;
+      color: #e2e8f0;
+      line-height: 1.65;
+    }
+
+    .diagram-wrap {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: var(--radius-m);
+      padding: 1.5rem;
+      margin: var(--space-l) 0;
+      overflow-x: auto;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: var(--space-m) 0 var(--space-l);
+      font-size: 0.95rem;
+    }
+
+    .comparison-table th {
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      padding: 0.8rem 1rem;
+      text-align: left;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      border-bottom: 2px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .comparison-table td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--clr-text-muted);
+      vertical-align: top;
+    }
+
+    .comparison-table tr:nth-child(even) td {
+      background: rgba(99, 102, 241, 0.04);
+    }
+
+    .callout-box {
+      background: rgba(59, 130, 246, 0.07);
+      border-left: 3px solid var(--clr-primary);
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+      padding: 1.1rem 1.35rem;
+      margin: 1.5rem 0;
+      font-size: 0.98rem;
+      color: var(--clr-text-muted);
+    }
+
+    .callout-box.warning {
+      background: rgba(245, 158, 11, 0.07);
+      border-left-color: #f59e0b;
+    }
+
+    .callout-box strong {
+      color: var(--clr-text-main);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    .artifact-card {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: var(--radius-m);
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .artifact-card h3 {
+      margin: 0 0 0.5rem 0 !important;
+      font-size: 1.25rem !important;
+      color: #6ee7b7 !important;
+    }
+
+    .artifact-btn {
+      display: inline-block;
+      background: #10b981;
+      color: #0f172a !important;
+      font-weight: 700;
+      padding: 0.65rem 1.2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.92rem;
+      margin-top: 0.75rem;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header glass">
+    <div class="container nav-container">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../index.html#topics" class="nav-link">Topics</a></li>
+        </ul>
+      </nav>
+      <a href="https://www.linkedin.com/in/developerjp/" target="_blank" class="btn btn-outline"
+        style="padding:0.5rem 1rem;font-size:0.875rem;">LinkedIn</a>
+    </div>
+  </header>
+
+  <main class="post-container">
+    <a href="../index.html" class="back-link">&#8592; Back to Insights</a>
+
+    <article>
+      <header class="post-header">
+        <span class="blog-card-tag" style="background:rgba(16,185,129,0.2);color:#34d399;">Engineering</span>
+        <h1 class="hero-title" style="font-size:2.5rem;margin-top:1rem;">
+          Build a Patient Intake and Appointment-Booking Flow on FHIR: From Questionnaire to Slot to Appointment,
+          Without Double-Booking
+        </h1>
+        <p style="color:var(--clr-text-muted);font-size:1.125rem;margin-top:1rem;">
+          HL7 FHIR models clinic scheduling as Schedule, Slot, Appointment, and AppointmentResponse, while patient
+          intake runs on Questionnaire and QuestionnaireResponse. Together, these open resources power the entire front
+          door of a modern clinic without vendor lock-in.
+        </p>
+        <p class="post-meta">Published: <time datetime="2026-12-15">December 15, 2026</time></p>
+      </header>
+
+      <img src="../assets/images/fhir_intake_booking_flow.jpg"
+        alt="Minimalist isometric calendar grid with one highlighted glowing emerald time slot connected by a curved line to a healthcare intake form icon on a dark navy background."
+        class="post-image">
+
+      <div class="post-content">
+
+        <p>Patient intake and appointment scheduling are often implemented as separate systems: a web form captures
+          demographics, medications, and consent, while a scheduling platform manages provider availability and
+          reservations. HL7 FHIR R4 provides interoperable resources that can connect these workflows, but it does not
+          supply a complete scheduling application or automatically enforce every clinic's booking rules.</p>
+
+        <p>In the FHIR scheduling model, a <code>Schedule</code> identifies a calendar and its participating actors.
+          Individual <code>Slot</code> resources reference that Schedule and represent specific time intervals. An
+          <code>Appointment</code> represents a booking and may reference one or more Slots.
+          <code>AppointmentResponse</code> records a participant's response to an appointment request; it does not
+          record whether the patient actually attended. Attendance and appointment completion are represented through
+          the Appointment lifecycle, including statuses such as <code>arrived</code>, <code>fulfilled</code>, and
+          <code>noshow</code>.</p>
+
+        <p>For intake, a FHIR <code>Questionnaire</code> defines the questions and structure, while a
+          <code>QuestionnaireResponse</code> records the answers. Structured Data Capture (SDC) can optionally transform
+          a completed response into other FHIR resources. The receiving application remains responsible for validating
+          and persisting extracted resources.</p>
+
+        <p>This tutorial describes an implementation pattern using synthetic data and a local HAPI FHIR JPA server. The
+          examples target FHIR R4. The Docker image shown is <code>hapiproject/hapi:v9.0.0-1-tomcat</code>; confirm the
+          server's actual FHIR release, enabled operations, search parameters, and transaction behavior through its
+          <code>CapabilityStatement</code> at <code>/fhir/metadata</code>. The examples are implementation patterns, not
+          a claim that every feature is enabled by default in every HAPI deployment.</p>
+
+        <h2>The End-to-End Patient Journey</h2>
+
+        <p>The following sequence separates standard FHIR resources from application responsibilities. In particular,
+          slot generation, single-booking enforcement, intake-to-appointment correlation, notification delivery, and
+          analytics modeling require application or integration logic.</p>
+
+        <div class="diagram-wrap">
+          <svg viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" role="img"
+            aria-label="Patient journey: find provider, select a slot, complete intake, confirm appointment, send reminder, and record visit outcome."
+            style="width:100%;max-width:900px;display:block;margin:0 auto;">
+            <defs>
+              <marker id="fhir-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0,0 L7,3.5 L0,7" fill="#60a5fa" />
+              </marker>
+            </defs>
+            <g font-family="Arial,sans-serif" text-anchor="middle">
+              <g>
+                <rect x="8" y="25" width="132" height="145" rx="9" fill="#1e3a5f" stroke="#60a5fa" />
+                <text x="74" y="49" fill="#bfdbfe" font-size="12" font-weight="bold">1. FIND PROVIDER</text>
+                <text x="74" y="77" fill="#fff" font-size="11">Practitioner</text>
+                <text x="74" y="96" fill="#fff" font-size="11">PractitionerRole</text>
+                <text x="74" y="115" fill="#fff" font-size="11">Schedule</text>
+                <text x="74" y="145" fill="#bfdbfe" font-size="10">Read</text>
+              </g>
+              <path d="M140 97 H157" stroke="#60a5fa" stroke-width="2" marker-end="url(#fhir-arrow)" />
+              <g>
+                <rect x="160" y="25" width="132" height="145" rx="9" fill="#1e3a5f" stroke="#60a5fa" />
+                <text x="226" y="49" fill="#bfdbfe" font-size="12" font-weight="bold">2. SELECT SLOT</text>
+                <text x="226" y="80" fill="#fff" font-size="11">Slot</text>
+                <text x="226" y="99" fill="#fff" font-size="11">status = free</text>
+                <text x="226" y="126" fill="#fde68a" font-size="10">Retain ETag</text>
+                <text x="226" y="145" fill="#bfdbfe" font-size="10">Read</text>
+              </g>
+              <path d="M292 97 H309" stroke="#60a5fa" stroke-width="2" marker-end="url(#fhir-arrow)" />
+              <g>
+                <rect x="312" y="25" width="132" height="145" rx="9" fill="#14532d" stroke="#34d399" />
+                <text x="378" y="49" fill="#bbf7d0" font-size="12" font-weight="bold">3. INTAKE</text>
+                <text x="378" y="80" fill="#fff" font-size="11">Questionnaire</text>
+                <text x="378" y="99" fill="#fff" font-size="11">QuestionnaireResponse</text>
+                <text x="378" y="126" fill="#bbf7d0" font-size="10">Validate answers</text>
+                <text x="378" y="145" fill="#bbf7d0" font-size="10">Read / write</text>
+              </g>
+              <path d="M444 97 H461" stroke="#60a5fa" stroke-width="2" marker-end="url(#fhir-arrow)" />
+              <g>
+                <rect x="464" y="25" width="132" height="145" rx="9" fill="#3b2768" stroke="#a78bfa" />
+                <text x="530" y="49" fill="#ddd6fe" font-size="12" font-weight="bold">4. BOOK</text>
+                <text x="530" y="80" fill="#fff" font-size="11">Transaction Bundle</text>
+                <text x="530" y="99" fill="#fff" font-size="11">Update Slot</text>
+                <text x="530" y="118" fill="#fff" font-size="11">Create Appointment</text>
+                <text x="530" y="145" fill="#ddd6fe" font-size="10">Atomic write</text>
+              </g>
+              <path d="M596 97 H613" stroke="#60a5fa" stroke-width="2" marker-end="url(#fhir-arrow)" />
+              <g>
+                <rect x="616" y="25" width="132" height="145" rx="9" fill="#713f12" stroke="#f59e0b" />
+                <text x="682" y="49" fill="#fde68a" font-size="12" font-weight="bold">5. REMIND</text>
+                <text x="682" y="80" fill="#fff" font-size="11">CommunicationRequest</text>
+                <text x="682" y="99" fill="#fff" font-size="11">Communication</text>
+                <text x="682" y="126" fill="#fde68a" font-size="10">Apply safeguards</text>
+                <text x="682" y="145" fill="#fde68a" font-size="10">Delivery workflow</text>
+              </g>
+              <path d="M748 97 H765" stroke="#60a5fa" stroke-width="2" marker-end="url(#fhir-arrow)" />
+              <g>
+                <rect x="768" y="25" width="124" height="145" rx="9" fill="#14532d" stroke="#34d399" />
+                <text x="830" y="49" fill="#bbf7d0" font-size="12" font-weight="bold">6. VISIT</text>
+                <text x="830" y="80" fill="#fff" font-size="11">Appointment status</text>
+                <text x="830" y="99" fill="#fff" font-size="11">Encounter (if used)</text>
+                <text x="830" y="126" fill="#bbf7d0" font-size="10">Outcome / reporting</text>
+                <text x="830" y="145" fill="#bbf7d0" font-size="10">Update</text>
+              </g>
+              <text x="450" y="213" fill="currentColor" font-size="11">FHIR defines interoperable resources; application
+                logic coordinates the workflow and enforces local business rules.</text>
+            </g>
+          </svg>
+        </div>
+
+        <h2>Step 1: Set Up Practice Availability on a Local HAPI FHIR Server</h2>
+
+        <p>For local development, start a disposable HAPI FHIR JPA server:</p>
+
+        <pre><code>docker run -d \
+  --name hapi-fhir \
+  -p 8080:8080 \
+  hapiproject/hapi:v9.0.0-1-tomcat</code></pre>
+
+        <p>Check that the server responds at <code>http://localhost:8080/fhir/metadata</code>. The CapabilityStatement
+          describes supported resource interactions, search parameters, and operations. Do not assume that optional
+          implementation-guide operations such as SDC extraction are installed merely because the server supports FHIR
+          REST.</p>
+
+        <p>Create the clinician as a <code>Practitioner</code>, represent the clinician's role and service/location
+          context with <code>PractitionerRole</code>, and create a <code>Schedule</code> for the calendar. In FHIR R4, a
+          Schedule identifies its actor or actors and planning horizon. Each concrete Slot references the Schedule
+          through <code>Slot.schedule</code>; the Schedule does not contain an embedded list of Slot resources.</p>
+
+        <p>Recurring availability is commonly represented with <code>PractitionerRole.availableTime</code>, which can
+          specify days and opening/closing times. A scheduling application or service then materializes individual Slot
+          resources for a defined planning horizon. A generic <code>Timing</code> datatype is not, by itself, a
+          recurring Schedule resource or an automatic slot-generation engine.</p>
+
+        <p>Example Schedule:</p>
+
+        <pre><code>{
+  "resourceType": "Schedule",
+  "active": true,
+  "serviceType": [{
+    "coding": [{
+      "system": "http://terminology.hl7.org/CodeSystem/service-type",
+      "code": "124",
+      "display": "General Practice"
+    }]
+  }],
+  "actor": [{
+    "reference": "PractitionerRole/204"
+  }],
+  "planningHorizon": {
+    "start": "2026-12-16T00:00:00Z",
+    "end": "2026-12-23T23:59:59Z"
+  }
+}</code></pre>
+
+        <p>Example concrete Slot. Notice that <code>serviceType</code> is populated on the Slot because the search in
+          the next step filters on <code>Slot.serviceType</code>:</p>
+
+        <pre><code>{
+  "resourceType": "Slot",
+  "schedule": {
+    "reference": "Schedule/305"
+  },
+  "status": "free",
+  "serviceType": [{
+    "coding": [{
+      "system": "http://terminology.hl7.org/CodeSystem/service-type",
+      "code": "124",
+      "display": "General Practice"
+    }]
+  }],
+  "start": "2026-12-16T14:00:00Z",
+  "end": "2026-12-16T14:30:00Z"
+}</code></pre>
+
+        <h2>Step 2: Search for Open Slots by Service Type and Date Range</h2>
+
+        <p>Once concrete Slots have been generated, a portal can search for free Slots associated with a Schedule,
+          service type, and date range. The <code>service-type</code> search parameter applies to
+          <code>Slot.serviceType</code>, not merely to <code>Schedule.serviceType</code>.</p>
+
+        <pre><code>GET /fhir/Slot?schedule=Schedule/305&amp;status=free&amp;service-type=124&amp;start=ge2026-12-16T00:00:00Z&amp;start=le2026-12-23T23:59:59Z</code></pre>
+
+        <p>A simplified search result could look like this:</p>
+
+        <pre><code>{
+  "resourceType": "Bundle",
+  "type": "searchset",
+  "total": 1,
+  "entry": [{
+    "resource": {
+      "resourceType": "Slot",
+      "id": "401",
+      "meta": {
+        "versionId": "1"
+      },
+      "schedule": {
+        "reference": "Schedule/305"
+      },
+      "status": "free",
+      "serviceType": [{
+        "coding": [{
+          "system": "http://terminology.hl7.org/CodeSystem/service-type",
+          "code": "124",
+          "display": "General Practice"
+        }]
+      }],
+      "start": "2026-12-16T14:00:00Z",
+      "end": "2026-12-16T14:30:00Z"
+    }
+  }]
+}</code></pre>
+
+        <p>Retain the Slot's version identifier or the HTTP ETag returned by the server. The client can use that version
+          in an <code>If-Match</code> precondition when attempting to update the Slot. This is optimistic concurrency
+          control: the client does not lock the Slot while the patient is completing intake, but the server can reject
+          an update based on a stale version.</p>
+
+        <h2>Step 3: Define the Intake Form as Data with Questionnaire</h2>
+
+        <p>A FHIR <code>Questionnaire</code> makes the form structure versionable and exchangeable independently of the
+          user interface. The application can select a Questionnaire based on service line, visit type, or
+          organizational workflow. The following compact example is illustrative; production Questionnaires should also
+          define appropriate terminology bindings, enablement rules, validation, and profile requirements.</p>
+
+        <pre><code>{
+  "resourceType": "Questionnaire",
+  "status": "active",
+  "title": "New Patient Clinic Intake",
+  "item": [
+    {
+      "linkId": "patient-name",
+      "text": "Full legal name",
+      "type": "string",
+      "required": true
+    },
+    {
+      "linkId": "dob",
+      "text": "Date of birth",
+      "type": "date",
+      "required": true
+    },
+    {
+      "linkId": "reason",
+      "text": "Primary reason for visit",
+      "type": "text",
+      "required": true
+    },
+    {
+      "linkId": "medications",
+      "text": "Current medications and doses",
+      "type": "text",
+      "required": false
+    },
+    {
+      "linkId": "treatment-consent",
+      "text": "I consent to treatment",
+      "type": "boolean",
+      "required": true
+    },
+    {
+      "linkId": "electronic-notices",
+      "text": "I agree to receive electronic scheduling notices",
+      "type": "boolean",
+      "required": true
+    }
+  ]
+}</code></pre>
+
+        <p>Treatment consent and permission or preference for electronic scheduling notices are separate matters. They
+          should not be combined into one Boolean question. The organization should determine the appropriate legal and
+          operational basis for each communication channel and document patient preferences separately.</p>
+
+        <h3>A safer minimal browser renderer</h3>
+
+        <p>The following example supports a deliberately limited set of flat Questionnaire item types:
+          <code>string</code>, <code>date</code>, <code>text</code>, and <code>boolean</code>. It creates DOM nodes
+          rather than inserting Questionnaire text as HTML, captures Boolean answers as explicit true/false radio
+          choices, validates required fields, and posts a QuestionnaireResponse. It is a teaching example, not a
+          complete production SDC renderer: nested groups, repeats, extensions, terminology controls, authentication,
+          authorization, and profile validation are outside its scope.</p>
+
+        <pre><code>&lt;form id="intake-form"&gt;&lt;/form&gt;
+&lt;pre id="form-status" role="status" aria-live="polite"&gt;&lt;/pre&gt;
+
+&lt;script&gt;
+const FHIR_BASE = "http://localhost:8080/fhir";
+const QUESTIONNAIRE_ID = "new-patient-intake";
+const PATIENT_REFERENCE = "Patient/501";
+
+function addText(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+
+async function renderQuestionnaire(questionnaireId) {
+  const response = await fetch(
+    `${FHIR_BASE}/Questionnaire/${encodeURIComponent(questionnaireId)}`,
+    { headers: { Accept: "application/fhir+json" } }
+  );
+  if (!response.ok) {
+    throw new Error(`Questionnaire read failed: HTTP ${response.status}`);
+  }
+
+  const questionnaire = await response.json();
+  const form = document.getElementById("intake-form");
+  form.replaceChildren();
+
+  for (const item of questionnaire.item ?? []) {
+    if (item.type === "group") {
+      throw new Error("This minimal renderer does not support nested groups.");
+    }
+
+    const wrapper = document.createElement("fieldset");
+    const legend = addText(wrapper, "legend", item.text ?? item.linkId);
+    legend.className = "question-label";
+
+    if (item.type === "boolean") {
+      for (const value of [true, false]) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = item.linkId;
+        input.value = String(value);
+        if (item.required) input.required = true;
+        label.append(input, document.createTextNode(
+          value ? " Yes" : " No"
+        ));
+        wrapper.appendChild(label);
+      }
+    } else {
+      const label = document.createElement("label");
+      label.textContent = item.text ?? item.linkId;
+
+      let input;
+      if (item.type === "text") {
+        input = document.createElement("textarea");
+      } else {
+        input = document.createElement("input");
+        const inputTypes = {
+          string: "text",
+          date: "date"
+        };
+        if (!inputTypes[item.type]) {
+          throw new Error(`Unsupported Questionnaire item type: ${item.type}`);
+        }
+        input.type = inputTypes[item.type];
+      }
+
+      input.name = item.linkId;
+      if (item.required) input.required = true;
+      label.appendChild(input);
+      wrapper.appendChild(label);
+    }
+
+    form.appendChild(wrapper);
+  }
+
+  const submit = document.createElement("button");
+  submit.type = "submit";
+  submit.textContent = "Submit intake";
+  form.appendChild(submit);
+
+  form.addEventListener("submit", submitIntake, { once: true });
+}
+
+async function submitIntake(event) {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+  const status = document.getElementById("form-status");
+  if (!form.reportValidity()) return;
+
+  const questionnaireResponse = {
+    resourceType: "QuestionnaireResponse",
+    questionnaire: `Questionnaire/${QUESTIONNAIRE_ID}`,
+    status: "completed",
+    subject: { reference: PATIENT_REFERENCE },
+    authored: new Date().toISOString(),
+    item: []
+  };
+
+  // Read values by Questionnaire linkId, not by display text.
+  const questionnaireResponseJson = await fetch(
+    `${FHIR_BASE}/Questionnaire/${encodeURIComponent(QUESTIONNAIRE_ID)}`,
+    { headers: { Accept: "application/fhir+json" } }
+  );
+  if (!questionnaireResponseJson.ok) {
+    throw new Error("Unable to reload Questionnaire definition.");
+  }
+  const questionnaire = await questionnaireResponseJson.json();
+
+  for (const item of questionnaire.item ?? []) {
+    const controls = [...form.elements].filter(
+      control => control.name === item.linkId
+    );
+
+    let answer;
+    if (item.type === "boolean") {
+      const selected = controls.find(control => control.checked);
+      if (!selected) {
+        if (item.required) throw new Error(`Missing answer: ${item.linkId}`);
+        continue;
+      }
+      answer = { valueBoolean: selected.value === "true" };
+    } else {
+      const control = controls[0];
+      const value = control?.value ?? "";
+      if (item.required && value.trim() === "") {
+        throw new Error(`Missing answer: ${item.linkId}`);
+      }
+      if (value === "") continue;
+
+      if (item.type === "date") answer = { valueDate: value };
+      else if (item.type === "text") answer = { valueString: value };
+      else answer = { valueString: value };
+    }
+
+    questionnaireResponse.item.push({
+      linkId: item.linkId,
+      answer: [answer]
+    });
+  }
+
+  const saved = await fetch(`${FHIR_BASE}/QuestionnaireResponse`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/fhir+json",
+      Accept: "application/fhir+json"
+    },
+    body: JSON.stringify(questionnaireResponse)
+  });
+
+  if (!saved.ok) {
+    const detail = await saved.text();
+    status.textContent = `Submission failed (HTTP ${saved.status}): ${detail}`;
+    return;
+  }
+
+  const result = await saved.json();
+  status.textContent = `Intake saved as QuestionnaireResponse/${result.id}`;
+}
+
+renderQuestionnaire(QUESTIONNAIRE_ID).catch(error => {
+  document.getElementById("form-status").textContent = error.message;
+});
+&lt;/script&gt;</code></pre>
+
+        <p><strong>Implementation notes:</strong> This example assumes a pre-existing Patient and an authorized browser
+          session. Do not expose an unrestricted FHIR endpoint to the public internet. A production application needs
+          authentication, authorization, CSRF/CORS protections appropriate to its deployment, server-side validation,
+          audit logging, error handling, and a supported Questionnaire renderer. The example's direct browser-to-FHIR
+          calls are for a local demonstration only.</p>
+
+        <h2>Step 4: Capture Responses and Extract Discrete Resources</h2>
+
+        <p>Save the completed <code>QuestionnaireResponse</code> with its Questionnaire reference, subject, authored
+          timestamp, and answers. A response should be marked <code>completed</code> only after the application has
+          validated that the patient has finished the form according to the workflow's rules.</p>
+
+        <p>HL7 Structured Data Capture (SDC) defines the <code>$extract</code> operation at
+          <code>[base]/QuestionnaireResponse/$extract</code> and, where supported, the instance-level endpoint
+          <code>[base]/QuestionnaireResponse/[id]/$extract</code>. The operation uses extraction metadata in the
+          Questionnaire. Its output is a FHIR resource: it may be a single resource or a transaction Bundle containing
+          multiple resources. The operation does not itself persist the returned resources. The client must inspect the
+          result, validate it against applicable profiles and business rules, and decide whether and how to submit it.
+        </p>
+
+        <p>SDC defines Observation-based, Definition-based, Template-based, and StructureMap-based extraction
+          approaches. Do not assume that a generic HAPI FHIR installation includes an SDC extraction engine or the
+          custom StructureMaps required by a particular Questionnaire. Check the server CapabilityStatement and
+          deployment configuration. If SDC extraction is not available, a separately implemented deterministic mapping
+          service can perform the transformation; describe that as a custom extractor, not as the SDC
+          <code>$extract</code> operation.</p>
+
+        <p>For example, a custom application may map intake answers to a Coverage resource and one or more
+          MedicationStatement resources. The following transaction illustrates explicit references to an
+          already-existing Patient. The UUID fullUrls identify the newly created resources within the transaction; the
+          references to <code>Patient/501</code> identify the existing patient.</p>
+
+        <pre><code>if questionnaire_response.get("status") != "completed":
+    raise ValueError(
+        "Extraction requires a completed QuestionnaireResponse."
+    )
+
+patient_reference = "Patient/501"
+
+coverage = {
+    "resourceType": "Coverage",
+    "status": "active",
+    "beneficiary": {"reference": patient_reference},
+    "payor": [{"display": "Example Health Plan"}]
+}
+
+medication_statement = {
+    "resourceType": "MedicationStatement",
+    "status": "recorded",
+    "subject": {"reference": patient_reference},
+    "medicationCodeableConcept": {
+        "text": "Medication reported by patient; verify clinically"
+    },
+    "note": [{
+        "text": "Patient-reported intake information; not independently verified."
+    }]
+}
+
+extract_bundle = {
+    "resourceType": "Bundle",
+    "type": "transaction",
+    "entry": [
+        {
+            "fullUrl": "urn:uuid:22222222-2222-4222-8222-222222222222",
+            "resource": coverage,
+            "request": {"method": "POST", "url": "Coverage"}
+        },
+        {
+            "fullUrl": "urn:uuid:33333333-3333-4333-8333-333333333333",
+            "resource": medication_statement,
+            "request": {
+                "method": "POST",
+                "url": "MedicationStatement"
+            }
+        }
+    ]
+}
+
+# Submit only after validating the generated resources and references.
+# POST the Bundle to the FHIR base endpoint as application/fhir+json.</code></pre>
+
+        <p>Patient-reported medication data should remain distinguishable from reconciled medication records. Do not
+          create clinically authoritative medication or coverage records from unverified free text without the review
+          and validation required by the organization's workflow. The example above is a structural illustration, not a
+          complete insurance or medication reconciliation implementation.</p>
+
+        <h2>Step 5: Book Safely and Prevent Double-Booking</h2>
+
+        <p>A typical booking transaction updates the Slot and creates the Appointment in one FHIR transaction Bundle.
+          This avoids the application-level failure mode in which two independent requests leave an Appointment created
+          but the Slot still marked free. FHIR transaction processing is atomic: if a transaction entry fails, the
+          transaction is not partially committed.</p>
+
+        <p>There is an important business-rule distinction: FHIR does not universally impose a one-Appointment-per-Slot
+          rule. A Slot can be referenced by multiple Appointments, and Slot includes an <code>overbooked</code> element
+          for workflows that permit overbooking. If the clinic intends a Slot to have capacity one, the application must
+          enforce that rule consistently across all booking channels.</p>
+
+        <p>For optimistic concurrency, send the version-specific ETag in the transaction entry's <code>ifMatch</code>
+          request element. The ETag is normally obtained from the server's HTTP response header, for example
+          <code>W/"1"</code>; do not assume that a version identifier copied from a resource body is sufficient without
+          constructing the correct ETag value.</p>
+
+        <pre><code>{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Slot",
+        "id": "401",
+        "schedule": {
+          "reference": "Schedule/305"
+        },
+        "status": "busy",
+        "serviceType": [{
+          "coding": [{
+            "system": "http://terminology.hl7.org/CodeSystem/service-type",
+            "code": "124",
+            "display": "General Practice"
+          }]
+        }],
+        "start": "2026-12-16T14:00:00Z",
+        "end": "2026-12-16T14:30:00Z"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Slot/401",
+        "ifMatch": "W/\"1\""
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Appointment",
+        "status": "booked",
+        "created": "2026-12-15T23:00:00Z",
+        "start": "2026-12-16T14:00:00Z",
+        "end": "2026-12-16T14:30:00Z",
+        "slot": [{
+          "reference": "Slot/401"
+        }],
+        "participant": [
+          {
+            "actor": {"reference": "Patient/501"},
+            "status": "accepted"
+          },
+          {
+            "actor": {"reference": "PractitionerRole/204"},
+            "status": "accepted"
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "Appointment"
+      }
+    }
+  ]
+}</code></pre>
+
+        <p>If another booking has updated the Slot since the patient read it, the supplied version precondition should
+          prevent a stale update from silently replacing the newer version. The server rejects the failed transaction
+          and does not commit its Appointment creation. Handle the actual response returned by the deployed server: HTTP
+          412 is the usual HTTP precondition-failure response, while HAPI documents HTTP 409 for certain
+          resource-version conflicts. Do not hard-code a single status code without testing the exact HAPI release,
+          persistence configuration, and request path.</p>
+
+        <p>The client should treat a version/precondition conflict as a signal to refresh availability and ask the
+          patient to choose again. It should not blindly retry the same stale transaction. A production booking service
+          should also use idempotency controls for client retries and should test concurrent requests from every channel
+          that can book the same inventory.</p>
+
+        <div class="callout-box">
+          <strong>Optional scheduling operations</strong>
+          <p>Some scheduling implementation guides define additional operations or workflows for finding, holding, and
+            booking slots. These are not universally available core FHIR REST interactions. Check the applicable
+            implementation guide, server CapabilityStatement, and vendor documentation before depending on an operation
+            such as <code>$find</code>, <code>$hold</code>, or <code>$book</code>. A temporary hold also needs
+            expiration and cleanup behavior. If those capabilities are not supported, an application can implement a
+            controlled hold service and use transaction Bundles with version preconditions for final booking.</p>
+        </div>
+
+        <h2>Step 6: Appointment Reminders, Privacy Safeguards, Time Zones, and Rescheduling</h2>
+
+        <p>A notification workflow can use <code>CommunicationRequest</code> to represent a requested communication and
+          <code>Communication</code> to record a communication event. <code>Communication</code> is not a substitute for
+          <code>AuditEvent</code>. Use <code>AuditEvent</code> where security- or privacy-relevant activity needs to be
+          recorded under the system's audit design.</p>
+
+        <p>HIPAA does not categorically prohibit appointment reminders by SMS or email. HHS treats appointment reminders
+          as part of treatment, and the HIPAA Minimum Necessary standard has an exception for disclosures to or requests
+          by a healthcare provider for treatment. That does not remove the obligation to use reasonable safeguards. A
+          prudent design limits message content, avoids unnecessary clinical details, respects confidential
+          communication requests and organizational policies, and directs patients to an authenticated portal for
+          sensitive information.</p>
+
+        <p>Whether a notification vendor requires a Business Associate Agreement depends on the vendor's role and
+          whether it creates, receives, maintains, or transmits PHI on behalf of the covered entity or business
+          associate. Evaluate the actual service and data flow rather than assuming that every messaging provider has
+          the same legal status. Maintain communication preferences and opt-out handling where required by applicable
+          law, channel rules, and organizational policy.</p>
+
+        <p>A conservative reminder might say: <em>"Your clinic has an appointment scheduled for December 16 at 9:00 AM.
+            View details or manage your appointment through the secure patient portal."</em> Avoid including diagnoses,
+          medication information, or a sensitive reason for visit in a routine message unless the organization has
+          specifically assessed and approved that communication.</p>
+
+        <p>Store appointment instants in a consistent timestamp format, commonly UTC, and retain the relevant IANA
+          time-zone identifier for interpreting local scheduling rules and displaying times. For example, use
+          <code>America/New_York</code> rather than a fixed abbreviation such as EST. UTC timestamps alone do not
+          preserve the intended local time of a recurring clinic schedule across daylight-saving transitions; the
+          slot-generation service must apply the provider's local time-zone rules.</p>
+
+        <p>For cancellation or rescheduling, coordinate the Appointment update and any Slot availability change in a
+          transaction where appropriate. Use version preconditions on resources being updated. Do not automatically set
+          a Slot to free if another active Appointment still references it or if the Slot is intentionally unavailable
+          for another reason. Recalculate availability using the clinic's capacity and overbooking rules.</p>
+
+        <h2>Step 7: Bridge Legacy HL7 v2 SIU Scheduling Feeds</h2>
+
+        <p>Many healthcare organizations continue to exchange scheduling events using HL7 v2 SIU messages. Common event
+          types include <code>SIU^S12</code> for a new appointment booking, <code>SIU^S14</code> for appointment
+          modification, and <code>SIU^S15</code> for appointment cancellation. Confirm event definitions against the HL7
+          v2 version and local interface specification used by the sending system.</p>
+
+        <p>An integration engine can map relevant SIU content into FHIR resources such as Appointment and Slot, but the
+          transformation is not a simple one-to-one segment conversion. Depending on the message and local profile,
+          scheduling context can involve SCH, PID, RGS, AIS, AIG, AIL, and AIP segments. The integration layer must also
+          handle patient identity matching, provider and location mapping, message control IDs, duplicate delivery,
+          event ordering, cancellation semantics, and conflicting updates.</p>
+
+        <p>Make inbound processing idempotent: processing the same message more than once should not create duplicate
+          Appointments or apply the same change repeatedly. Define which system is authoritative for each scheduling
+          field and how conflicts are reconciled when both the FHIR portal and the legacy scheduling system can modify
+          the same appointment.</p>
+
+        <h2>Step 8: Measure Clinic Front-Door Performance in Power BI</h2>
+
+        <p>FHIR resources can feed a reporting model in a SQL database or Lakehouse. Build a governed data model rather
+          than treating raw resource counts as operational metrics. Apply appropriate access controls, minimization,
+          retention, and de-identification or aggregation where appropriate for the reporting purpose.</p>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Clinic metric</th>
+              <th>Suggested source fields and logic</th>
+              <th>Operational use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>No-show rate by booking lead time</strong></td>
+              <td><code>Appointment.status</code>, <code>Appointment.start</code>, and <code>Appointment.created</code>.
+                For a defined outcome cohort, calculate noshow divided by noshow plus fulfilled; exclude cancelled
+                appointments and document treatment of other statuses.</td>
+              <td>Identify whether longer booking lead times correlate with missed visits. Correlation alone does not
+                prove that additional reminders or deposits will reduce no-shows.</td>
+            </tr>
+            <tr>
+              <td><strong>Pre-visit intake completion</strong></td>
+              <td><code>QuestionnaireResponse.status</code> and an explicit, governed association between the response
+                and the relevant Appointment or workflow task.</td>
+              <td>Identify intake friction and completion patterns before the visit.</td>
+            </tr>
+            <tr>
+              <td><strong>Scheduled slot utilization</strong></td>
+              <td>Booked appointment minutes divided by eligible available capacity minutes, with explicit rules for
+                cancelled, tentative, unavailable, and overbooked time.</td>
+              <td>Compare scheduled demand with published capacity by provider, location, service, and time of day.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p><strong>Linking intake to an appointment:</strong> FHIR R4 does not define a direct
+          QuestionnaireResponse-to-Appointment reference through <code>Appointment.participant</code>. Do not infer the
+          relationship from patient identity alone, because one patient may have multiple appointments and multiple
+          questionnaires. Use an explicit workflow association, such as a <code>Task</code> whose <code>focus</code>
+          references the Appointment and whose output references the QuestionnaireResponse, or define a governed
+          extension or correlation identifier. Document the chosen pattern and enforce it in the reporting model.</p>
+
+        <p><strong>Interpreting utilization:</strong> Counting Slots with <code>status = busy</code> and dividing by all
+          generated Slots can be a rough inventory indicator, but it is not a duration-weighted utilization measure.
+          Slots can have different durations, may be unavailable for reasons unrelated to demand, and may be overbooked.
+          For scheduled utilization, calculate appointment minutes against eligible capacity minutes. For realized
+          provider utilization, use actual service or Encounter timing where available and define the metric separately
+          from scheduled utilization.</p>
+
+        <h2>Architectural Trade-Offs to Weigh Before Building</h2>
+
+        <p>FHIR scheduling and intake resources can reduce dependence on proprietary data formats and make integrations
+          more consistent. They do not eliminate the need for application-specific workflow logic. A production
+          implementation still needs slot generation, capacity enforcement, version-aware booking, identity management,
+          intake validation, extraction mapping, notification safeguards, interface reconciliation, and a well-defined
+          analytics model.</p>
+
+        <p>Start with one outpatient service line and synthetic data. Validate the FHIR release and server capabilities,
+          test transaction behavior against the exact HAPI image and database configuration, exercise simultaneous
+          booking attempts, test cancellation and rescheduling, and verify daylight-saving transitions. Before handling
+          real PHI, complete the organization's security, privacy, legal, and operational reviews.</p>
+
+        <div class="artifact-card">
+          <h3>Companion Python Demo</h3>
+          <p style="margin:0; color:var(--clr-text-muted); font-size:0.98rem;">
+            The companion repository contains the implementation demo. Before describing it as fully reproducible, run
+            it against the pinned HAPI image and verify its resource validation, transaction rollback, concurrency
+            response codes, and any optional SDC functionality. The article's examples above are illustrative and should
+            not be read as proof that every optional operation is enabled by the default server image.
+          </p>
+          <a href="https://github.com/jpark8215/data-analytics/tree/main/scripts/fhir-intake-booking" target="_blank"
+            rel="noopener noreferrer" class="artifact-btn">View FHIR Intake &amp; Booking Script on GitHub</a>
+        </div>
+
+        <h2>References</h2>
+        <ul>
+          <li><a href="https://www.hl7.org/fhir/R4/schedule.html" target="_blank" rel="noopener noreferrer">HL7 FHIR R4:
+              Schedule</a></li>
+          <li><a href="https://www.hl7.org/fhir/R4/slot.html" target="_blank" rel="noopener noreferrer">HL7 FHIR R4:
+              Slot</a></li>
+          <li><a href="https://www.hl7.org/fhir/R4/appointment.html" target="_blank" rel="noopener noreferrer">HL7 FHIR
+              R4: Appointment</a></li>
+          <li><a href="https://www.hl7.org/fhir/R4/appointmentresponse.html" target="_blank"
+              rel="noopener noreferrer">HL7 FHIR R4: AppointmentResponse</a></li>
+          <li><a href="https://www.hl7.org/fhir/uv/sdc/STU4/en/OperationDefinition-QuestionnaireResponse-extract.html"
+              target="_blank" rel="noopener noreferrer">HL7 Structured Data Capture: QuestionnaireResponse $extract</a>
+          </li>
+          <li><a href="https://www.hl7.org/fhir/uv/sdc/STU4/en/extraction.html" target="_blank"
+              rel="noopener noreferrer">HL7 Structured Data Capture: Form Data Extraction</a></li>
+          <li><a href="https://hapifhir.io/hapi-fhir/docs/server_jpa/configuration.html" target="_blank"
+              rel="noopener noreferrer">HAPI FHIR: Version conflicts and transaction Bundles</a></li>
+          <li><a
+              href="https://www.hhs.gov/hipaa/for-professionals/faq/2006/are-appointment-reminders-allowed/index.html"
+              target="_blank" rel="noopener noreferrer">HHS: HIPAA and appointment reminders</a></li>
+        </ul>
+
+      </div>
+
+
+      <!-- Author Bio Section -->
+      <div
+        style="margin-top: 2.5rem; padding: 1.5rem; background: rgba(59,130,246,0.03); border-radius: var(--radius-m); border: 1px solid rgba(59,130,246,0.08);">
+        <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem; color: var(--clr-text-main);">About the Author</h3>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0 0 0.5rem 0;">
+          <strong>Jieun Park</strong> is an agentic AI engineer and business intelligence professional.
+        </p>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0;">
+          Jieun specializes in building LLM-powered SaaS applications and RAG (Retrieval-Augmented Generation)
+          systems that turn complex data into actionable intelligence. With a dual focus on AI engineering and
+          business intelligence strategy, she bridges the gap between cutting-edge AI development and
+          real-world business impact. Her work spans the full lifecycle from architecting intelligent
+          pipelines to delivering insights that drive decisions.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer style="padding:var(--space-l) 0;border-top:1px solid var(--clr-surface-alt);margin-top:var(--space-xl);">
+    <div class="container" style="text-align:center;">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <p style="color:var(--clr-text-muted);margin:var(--space-s) 0;">Providing clarity through data.</p>
+      <p style="font-size:0.875rem;color:var(--clr-text-muted);">&copy; 2026 Data Analytics &amp; Beyond. All
+        rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    window.addEventListener('scroll', () => {
+      const header = document.querySelector('.site-header');
+      if (window.scrollY > 50) {
+        header.classList.add('scrolled');
+        header.style.background = 'rgba(15, 23, 42, 0.9)';
+      } else {
+        header.classList.remove('scrolled');
+        header.style.background = 'rgba(30, 41, 59, 0.7)';
+      }
+    });
+  </script>
+</body>
+
+</html>
