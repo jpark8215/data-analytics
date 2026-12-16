@@ -268,18 +268,21 @@
           <code>AppointmentResponse</code> records a participant's response to an appointment request; it does not
           record whether the patient actually attended. Attendance and appointment completion are represented through
           the Appointment lifecycle, including statuses such as <code>arrived</code>, <code>fulfilled</code>, and
-          <code>noshow</code>.</p>
+          <code>noshow</code>.
+        </p>
 
         <p>For intake, a FHIR <code>Questionnaire</code> defines the questions and structure, while a
           <code>QuestionnaireResponse</code> records the answers. Structured Data Capture (SDC) can optionally transform
           a completed response into other FHIR resources. The receiving application remains responsible for validating
-          and persisting extracted resources.</p>
+          and persisting extracted resources.
+        </p>
 
         <p>This tutorial describes an implementation pattern using synthetic data and a local HAPI FHIR JPA server. The
           examples target FHIR R4. The Docker image shown is <code>hapiproject/hapi:v9.0.0-1-tomcat</code>; confirm the
           server's actual FHIR release, enabled operations, search parameters, and transaction behavior through its
           <code>CapabilityStatement</code> at <code>/fhir/metadata</code>. The examples are implementation patterns, not
-          a claim that every feature is enabled by default in every HAPI deployment.</p>
+          a claim that every feature is enabled by default in every HAPI deployment.
+        </p>
 
         <h2>The End-to-End Patient Journey</h2>
 
@@ -425,7 +428,8 @@
 
         <p>Once concrete Slots have been generated, a portal can search for free Slots associated with a Schedule,
           service type, and date range. The <code>service-type</code> search parameter applies to
-          <code>Slot.serviceType</code>, not merely to <code>Schedule.serviceType</code>.</p>
+          <code>Slot.serviceType</code>, not merely to <code>Schedule.serviceType</code>.
+        </p>
 
         <pre><code>GET /fhir/Slot?schedule=Schedule/305&amp;status=free&amp;service-type=124&amp;start=ge2026-12-16T00:00:00Z&amp;start=le2026-12-23T23:59:59Z</code></pre>
 
@@ -526,7 +530,8 @@
           rather than inserting Questionnaire text as HTML, captures Boolean answers as explicit true/false radio
           choices, validates required fields, and posts a QuestionnaireResponse. It is a teaching example, not a
           complete production SDC renderer: nested groups, repeats, extensions, terminology controls, authentication,
-          authorization, and profile validation are outside its scope.</p>
+          authorization, and profile validation are outside its scope.
+        </p>
 
         <pre><code>&lt;form id="intake-form"&gt;&lt;/form&gt;
 &lt;pre id="form-status" role="status" aria-live="polite"&gt;&lt;/pre&gt;
@@ -721,7 +726,8 @@ renderQuestionnaire(QUESTIONNAIRE_ID).catch(error => {
           custom StructureMaps required by a particular Questionnaire. Check the server CapabilityStatement and
           deployment configuration. If SDC extraction is not available, a separately implemented deterministic mapping
           service can perform the transformation; describe that as a custom extractor, not as the SDC
-          <code>$extract</code> operation.</p>
+          <code>$extract</code> operation.
+        </p>
 
         <p>For example, a custom application may map intake answers to a Coverage resource and one or more
           MedicationStatement resources. The following transaction illustrates explicit references to an
@@ -797,7 +803,8 @@ extract_bundle = {
         <p>For optimistic concurrency, send the version-specific ETag in the transaction entry's <code>ifMatch</code>
           request element. The ETag is normally obtained from the server's HTTP response header, for example
           <code>W/"1"</code>; do not assume that a version identifier copied from a resource body is sufficient without
-          constructing the correct ETag value.</p>
+          constructing the correct ETag value.
+        </p>
 
         <pre><code>{
   "resourceType": "Bundle",
@@ -883,7 +890,8 @@ extract_bundle = {
         <p>A notification workflow can use <code>CommunicationRequest</code> to represent a requested communication and
           <code>Communication</code> to record a communication event. <code>Communication</code> is not a substitute for
           <code>AuditEvent</code>. Use <code>AuditEvent</code> where security- or privacy-relevant activity needs to be
-          recorded under the system's audit design.</p>
+          recorded under the system's audit design.
+        </p>
 
         <p>HIPAA does not categorically prohibit appointment reminders by SMS or email. HHS treats appointment reminders
           as part of treatment, and the HIPAA Minimum Necessary standard has an exception for disclosures to or requests
@@ -907,7 +915,8 @@ extract_bundle = {
           time-zone identifier for interpreting local scheduling rules and displaying times. For example, use
           <code>America/New_York</code> rather than a fixed abbreviation such as EST. UTC timestamps alone do not
           preserve the intended local time of a recurring clinic schedule across daylight-saving transitions; the
-          slot-generation service must apply the provider's local time-zone rules.</p>
+          slot-generation service must apply the provider's local time-zone rules.
+        </p>
 
         <p>For cancellation or rescheduling, coordinate the Appointment update and any Slot availability change in a
           transaction where appropriate. Use version preconditions on resources being updated. Do not automatically set
@@ -1026,9 +1035,6 @@ extract_bundle = {
               rel="noopener noreferrer">HL7 Structured Data Capture: Form Data Extraction</a></li>
           <li><a href="https://hapifhir.io/hapi-fhir/docs/server_jpa/configuration.html" target="_blank"
               rel="noopener noreferrer">HAPI FHIR: Version conflicts and transaction Bundles</a></li>
-          <li><a
-              href="https://www.hhs.gov/hipaa/for-professionals/faq/2006/are-appointment-reminders-allowed/index.html"
-              target="_blank" rel="noopener noreferrer">HHS: HIPAA and appointment reminders</a></li>
         </ul>
 
       </div>
