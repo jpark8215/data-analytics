@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Automating HIPAA 270/271 Eligibility Verification with PowerShell, Python, SQL Server, and WinSCP | Data Analytics &amp; Beyond</title>
+  <meta name="description"
+    content="A step-by-step engineering guide to automating HIPAA X12 270/271 eligibility verification using SQL Server, Python (mssql-python), WinSCP SFTP, and PowerShell Task Scheduler, grounded in 2026 standards and compliance guidance.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/blog.css">
+
+  <!-- SEO & JSON-LD Schema -->
+  <meta property="og:title"
+    content="Automating HIPAA 270/271 Eligibility Verification with PowerShell, Python, SQL Server, and WinSCP">
+  <meta property="og:description"
+    content="Step-by-step architecture for HIPAA X12 270/271 batch eligibility verification: SQL Server state tracking, Python 270 generation and 271 parsing, WinSCP SFTP transfer, and HIPAA-safe PowerShell orchestration.">
+  <meta property="og:image"
+    content="https://jpark8215.github.io/data-analytics/assets/images/hipaa_270_271_eligibility_pipeline.jpg">
+  <meta property="og:url"
+    content="https://jpark8215.github.io/data-analytics/blogs/automate-hipaa-270-271-eligibility-powershell-python-sql-winscp.html">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical"
+    href="https://jpark8215.github.io/data-analytics/blogs/automate-hipaa-270-271-eligibility-powershell-python-sql-winscp.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Automating HIPAA 270/271 Eligibility Verification with PowerShell, Python, SQL Server, and WinSCP",
+    "description": "A step-by-step engineering guide to automating HIPAA X12 270/271 eligibility verification using SQL Server, Python (mssql-python), WinSCP SFTP, and PowerShell Task Scheduler, grounded in 2026 standards and compliance guidance.",
+    "image": "https://jpark8215.github.io/data-analytics/assets/images/hipaa_270_271_eligibility_pipeline.jpg",
+    "datePublished": "2026-12-17",
+    "author": {
+      "@type": "Person",
+      "name": "Jieun Park",
+      "jobTitle": "AI Engineer and Director of Business Intelligence",
+      "url": "https://www.linkedin.com/in/developerjp/"
+    }
+  }
+  </script>
+
+  <style>
+    .post-container {
+      max-width: var(--content-width);
+      margin: var(--space-xl) auto;
+      padding: 0 var(--space-m);
+    }
+
+    .post-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+    }
+
+    .post-meta {
+      color: var(--clr-text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .post-image {
+      width: 100%;
+      border-radius: var(--radius-l);
+      margin-bottom: var(--space-xl);
+      box-shadow: var(--shadow-md);
+    }
+
+    .post-content {
+      font-size: 1.125rem;
+      line-height: 1.8;
+      color: var(--clr-text-main);
+    }
+
+    .post-content h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-xl) 0 var(--space-m);
+    }
+
+    .post-content h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-l) 0 var(--space-s);
+    }
+
+    .post-content p {
+      margin-bottom: var(--space-m);
+    }
+
+    .post-content ul,
+    .post-content ol {
+      margin: var(--space-s) 0 var(--space-m) 1.75rem;
+    }
+
+    .post-content li {
+      margin-bottom: 0.55rem;
+    }
+
+    .post-content code {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 4px;
+      padding: 0.15em 0.4em;
+      font-size: 0.9em;
+      font-family: 'Courier New', monospace;
+      color: #93c5fd;
+    }
+
+    .post-content pre {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: var(--radius-m);
+      padding: 1.35rem 1.5rem;
+      overflow-x: auto;
+      margin: var(--space-m) 0 var(--space-l);
+    }
+
+    .post-content pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.87rem;
+      color: #e2e8f0;
+      line-height: 1.65;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: var(--space-m) 0 var(--space-l);
+      font-size: 0.95rem;
+    }
+
+    .comparison-table th {
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      padding: 0.8rem 1rem;
+      text-align: left;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      border-bottom: 2px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .comparison-table td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--clr-text-muted);
+      vertical-align: top;
+    }
+
+    .comparison-table tr:nth-child(even) td {
+      background: rgba(99, 102, 241, 0.04);
+    }
+
+    .callout-box {
+      background: rgba(59, 130, 246, 0.07);
+      border-left: 3px solid var(--clr-primary);
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+      padding: 1.1rem 1.35rem;
+      margin: 1.5rem 0;
+      font-size: 0.98rem;
+      color: var(--clr-text-muted);
+    }
+
+    .callout-box.warning {
+      background: rgba(245, 158, 11, 0.07);
+      border-left-color: #f59e0b;
+    }
+
+    .callout-box strong {
+      color: var(--clr-text-main);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header glass">
+    <div class="container nav-container">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../index.html#topics" class="nav-link">Topics</a></li>
+        </ul>
+      </nav>
+      <a href="https://www.linkedin.com/in/developerjp/" target="_blank" class="btn btn-outline"
+        style="padding:0.5rem 1rem;font-size:0.875rem;">LinkedIn</a>
+    </div>
+  </header>
+
+  <main class="post-container">
+    <a href="../index.html" class="back-link">&#8592; Back to Insights</a>
+
+    <article>
+      <header class="post-header">
+        <span class="blog-card-tag" style="background:rgba(239,68,68,0.2);color:#f87171;">Engineering</span>
+        <h1 class="hero-title" style="font-size:2.5rem;margin-top:1rem;">
+          Automating HIPAA 270/271 Eligibility Verification with PowerShell, Python, SQL Server, and WinSCP
+        </h1>
+        <p style="color:var(--clr-text-muted);font-size:1.125rem;margin-top:1rem;">
+          A structured, production-oriented walkthrough for extracting scheduled encounters from SQL Server, generating
+          ASC X12N/005010X279A1 270 batches in Python, exchanging files over hardened SFTP with WinSCP, and loading
+          parsed 271 coverage and validation records back into SQL under PowerShell orchestration.
+        </p>
+        <p class="post-meta">Published: <time datetime="2026-12-17">December 17, 2026</time></p>
+      </header>
+
+      <img src="../assets/images/hipaa_270_271_eligibility_pipeline.jpg"
+        alt="Minimalist dark navy diagram showing an isometric blue database cylinder, a central glowing emerald security padlock, and structured benefit cards connected by two directional data streams."
+        class="post-image">
+
+      <div class="post-content">
+
+        <p>Unverified insurance coverage remains one of the most preventable sources of front-end claim denials and
+          administrative overhead in outpatient and hospital revenue cycles. When clinic staff verify patient benefits by
+          telephone or individual payer web portals, each lookup consumes precious labor minutes and introduces manual
+          transcription errors. According to the 2025 CAQH Index published in February 2026, electronic administrative
+          transactions already generate an estimated $258 billion in annual cost avoidance across the United States
+          healthcare system, representing a 17 percent increase over prior benchmarks. However, routine administrative
+          tasks still consume roughly $82 billion annually, and transitioning remaining manual and partially electronic
+          workflows to full automation represents an additional $21 billion savings opportunity. At the individual
+          transaction level, CAQH Index benchmarks indicate that manual eligibility checks average roughly $7.97 per
+          inquiry and portal lookups average $4.07, whereas fully electronic EDI 270/271 transactions drop to
+          approximately $2.18 or lower at scale.</p>
+
+        <p>To capture those operational savings without purchasing an expensive middleware platform, healthcare data
+          engineering teams can assemble a deterministic, auditable batch pipeline using tools already native to
+          Windows enterprise environments. By pairing a PowerShell orchestrator with Python for SQL Server queries and
+          X12 parsing, and delegating encrypted file exchange to the WinSCP .NET assembly over SFTP, organizations gain
+          full transparency over every outbound inquiry and inbound coverage determination. Furthermore, keeping the
+          entire workflow inside a controlled server perimeter ensures that electronic Protected Health Information
+          (ePHI) never traverses third-party cloud SaaS connectors unless explicitly authorized under a Business
+          Associate Agreement.</p>
+
+        <h2>Regulatory and Standards Baseline in 2026</h2>
+
+        <p>Building a compliant eligibility pipeline requires strict adherence to federal transaction standards and
+          evolving cybersecurity expectations. Under HIPAA administrative simplification mandates, electronic eligibility
+          inquiries and responses must conform to the ASC X12N/005010X279A1 Health Care Eligibility Benefit Inquiry and
+          Response (270/271) Technical Report Type 3 (TR3) implementation guide. Additionally, trading partners that
+          query Medicare directly or through clearinghouses must satisfy payer-specific companion rules, such as the
+          Centers for Medicare &amp; Medicaid Services (CMS) HIPAA Eligibility Transaction System (HETS) 270/271
+          Companion Guide, whose HETS2026-4 (Version 16-0) release was published on November 17, 2026. Equally important,
+          CAQH CORE Eligibility and Benefits Operating Rules (Infrastructure Version EB.2.0 and Data Content Versions
+          EB.2.0 and EB.2.1) establish baseline requirements for Service Type Code granularity, financial accumulator
+          reporting, and standardized <code>AAA</code> error handling.</p>
+
+        <p>Security expectations around SFTP and staging directories have also tightened substantially throughout 2026.
+          Even though the Department of Health and Human Services (HHS) Office for Civil Rights (OCR) shifted the
+          target final rule date for its HIPAA Security Rule Notice of Proposed Rulemaking (NPRM) on the federal Unified
+          Agenda from May 2026 to July 2027 after receiving nearly 5,000 public comments, auditors and cyber insurers
+          increasingly treat the NPRM provisions as the practical baseline for recognized security practices.
+          Consequently, engineering teams should eliminate reliance on legacy "addressable" encryption exceptions by
+          enforcing modern SSH ciphers in transit, AES-256 encryption at rest on SQL Server volumes and local staging
+          folders, strict SSH host key verification, and immutable audit logs that never expose raw ePHI.</p>
+
+        <h2>End-to-End Pipeline Architecture</h2>
+
+        <p>A resilient batch eligibility architecture separates database state management, EDI serialization, network
+          transport, and scheduling into four distinct, idempotent stages. Separating these concerns ensures that a
+          transient SFTP outage never corrupts SQL state, and a malformed 271 response never blocks subsequent outbound
+          appointments.</p>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Tool</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Extract &amp; Build</strong></td>
+              <td>Python + SQL</td>
+              <td>Query pending patient appointments, generate compliant X12 270 batch files, and mark records
+                <code>SENT</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>2. SFTP Transfer</strong></td>
+              <td>PowerShell + WinSCP</td>
+              <td>Upload <code>.270</code> files to the clearinghouse outbound folder, poll/download <code>.271</code>
+                responses, and archive originals.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Parse &amp; Load</strong></td>
+              <td>Python + SQL</td>
+              <td>Parse 271 segments (<code>EB</code>, <code>INS</code>, <code>NM1</code>, <code>AAA</code>), flatten
+                coverage/deductible/error details, and upsert into SQL.</td>
+            </tr>
+            <tr>
+              <td><strong>4. Orchestrate</strong></td>
+              <td>PowerShell + Task Scheduler</td>
+              <td>Wrap steps 1 through 3 with logging, retry logic, and HIPAA-safe error alerts.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout-box">
+          <strong>Design Principle: State Tracking and Traceability</strong>
+          Every outbound 270 subscriber loop should carry a unique Trace Number (<code>TRN</code> segment, element
+          <code>TRN02</code>) mapped to the SQL queue primary key. Because clearinghouses echo that exact
+          <code>TRN02</code> back inside the 271 response, Python can deterministically reconcile every coverage benefit
+          or <code>AAA</code> rejection even when responses arrive out of order across multiple batch files.
+        </div>
+
+        <h2>Step 0: SQL Server Schema for State and Flattened Benefits</h2>
+
+        <p>Before writing Python or PowerShell scripts, the SQL Server database requires a clean state machine and a
+          normalized target schema for parsed eligibility attributes. Relying solely on raw EDI blobs forces downstream
+          scheduling dashboards and revenue-cycle teams to parse pipe-delimited or asterisk-delimited strings at query
+          time, which degrades performance and invites misinterpretation. The schema below uses a queue table to track
+          batch status (<code>PENDING</code>, <code>SENT</code>, <code>VERIFIED</code>, <code>ERROR</code>) and a
+          benefits table keyed by the trace identifier for idempotent upserts.</p>
+
+        <pre><code>CREATE SCHEMA edi;
+GO
+
+CREATE TABLE edi.EligibilityQueue (
+    QueueId            BIGINT IDENTITY(1,1) PRIMARY KEY,
+    AppointmentId      VARCHAR(40)  NOT NULL,
+    PatientId          VARCHAR(40)  NOT NULL,
+    PayerCode          VARCHAR(20)  NOT NULL,
+    MemberId           VARCHAR(40)  NOT NULL,
+    FirstName          VARCHAR(60)  NOT NULL,
+    LastName           VARCHAR(60)  NOT NULL,
+    DateOfBirth        DATE         NOT NULL,
+    ServiceDate        DATE         NOT NULL,
+    ServiceTypeCode    VARCHAR(4)   NOT NULL DEFAULT '30',
+    Status             VARCHAR(20)  NOT NULL DEFAULT 'PENDING',
+    BatchControlNumber VARCHAR(9)   NULL,
+    OutboundFileName   VARCHAR(120) NULL,
+    SentAtUtc          DATETIME2(3) NULL,
+    UpdatedAtUtc       DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT UQ_EligibilityQueue_Appt UNIQUE (AppointmentId, ServiceDate)
+);
+
+CREATE TABLE edi.EligibilityResult (
+    ResultId            BIGINT IDENTITY(1,1) PRIMARY KEY,
+    QueueId             BIGINT       NOT NULL REFERENCES edi.EligibilityQueue(QueueId),
+    TraceNumber         VARCHAR(50)  NOT NULL,
+    RelationshipCode    VARCHAR(4)   NULL,
+    SubscriberMatched   BIT          NOT NULL DEFAULT 1,
+    CoverageStatusCode  VARCHAR(4)   NULL,  -- EB01: e.g., 1=Active, 6=Inactive
+    CoverageStatusLabel VARCHAR(60)  NULL,
+    ServiceTypeCode     VARCHAR(4)   NULL,  -- EB03: e.g., 30, 98, MH
+    CopayAmount         DECIMAL(10,2) NULL,
+    DeductibleRemaining DECIMAL(10,2) NULL,
+    CoinsurancePercent  DECIMAL(5,2)  NULL,
+    RejectReasonCode    VARCHAR(4)   NULL,  -- AAA03: e.g., 71, 72, 73
+    FollowUpActionCode  VARCHAR(4)   NULL,  -- AAA04: e.g., C=Correct &amp; Resubmit
+    SourceFileName      VARCHAR(120) NOT NULL,
+    ParsedAtUtc         DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT UQ_EligibilityResult_Key UNIQUE (QueueId, ServiceTypeCode, CoverageStatusCode)
+);
+GO</code></pre>
+
+        <h2>Step 1: Extract Pending Encounters and Build X12 270 Batches in Python</h2>
+
+        <p>Extracting appointment queues and formatting valid X12 envelopes requires reliable database connectivity and
+          deterministic string assembly. In late 2025, Microsoft released <code>mssql-python</code> to General
+          Availability, and by November 27, 2026, version <code>1.19.0</code> introduced built-in
+          <code>RetryPolicy</code> support, <code>TableValuedParameter</code> streaming, and direct <code>sqlstate</code>
+          diagnostic attributes. Unlike legacy <code>pyodbc</code> stacks that require administrators to separately
+          install and maintain an OS-level ODBC Driver Manager and external driver packages, <code>mssql-python</code>
+          uses Direct Database Connectivity (DDBC) and bundles the Microsoft ODBC Driver 18 binaries via its
+          <code>mssql-python-odbc</code> companion package. This simplified footprint reduces deployment drift across
+          Windows automation servers.</p>
+
+        <p>When constructing the X12 270 payload, every segment must respect strict positional delimiters, fixed-width
+          ISA fields, and hierarchical loop counters (<code>HL</code>). Specifically, Loop 2000A identifies the
+          Information Source (payer), Loop 2000B identifies the Information Receiver (provider NPI), and Loop 2000C
+          identifies the Subscriber alongside the <code>TRN</code> trace segment, demographic <code>DMG</code> segment,
+          service date <code>DTP*291</code>, and inquiry segment <code>EQ</code>. Once the file is written safely to a
+          temporary path and renamed atomically to <code>.270</code>, the script updates the SQL queue to
+          <code>SENT</code> inside the same logical workflow so that rows are never transmitted twice in overlapping
+          runs.</p>
+
+        <pre><code>import os
+from datetime import datetime, timezone
+from pathlib import Path
+import mssql_python
+
+STAGING_OUTBOUND = Path(r"E:\EDI\Staging\Outbound")
+STAGING_OUTBOUND.mkdir(parents=True, exist_ok=True)
+
+RETRY_POLICY = mssql_python.RetryPolicy(
+    max_attempts=4,
+    backoff="exponential",
+    base_delay=1.0,
+    max_delay=10.0,
+)
+
+def pad_isa(value: str, length: int) -&gt; str:
+    return value[:length].ljust(length)
+
+def build_270_transaction(rows, control_num: str, sender_id: str, receiver_id: str, provider_npi: str) -&gt; str:
+    now = datetime.now(timezone.utc)
+    isa_date = now.strftime("%y%m%d")
+    isa_time = now.strftime("%H%M")
+    gs_date = now.strftime("%Y%m%d")
+
+    segments = [
+        f"ISA*00*          *00*          *ZZ*{pad_isa(sender_id, 15)}*ZZ*{pad_isa(receiver_id, 15)}*{isa_date}*{isa_time}*^*00501*{control_num}*0*P*:",
+        f"GS*HS*{sender_id}*{receiver_id}*{gs_date}*{isa_time}*1*X*005010X279A1",
+    ]
+
+    hl_counter = 0
+    tx_count = 0
+
+    for idx, row in enumerate(rows, start=1):
+        st_ctrl = f"{idx:04d}"
+        st_segments = [
+            f"ST*270*{st_ctrl}*005010X279A1",
+            f"BHT*0022*13*{row.QueueId}*{gs_date}*{isa_time}",
+        ]
+
+        # Loop 2000A: Information Source (Payer)
+        hl_counter += 1
+        src_hl = hl_counter
+        st_segments.append(f"HL*{src_hl}**20*1")
+        st_segments.append(f"NM1*PR*2*CLEARINGHOUSE PAYER {row.PayerCode}*****PI*{row.PayerCode}")
+
+        # Loop 2000B: Information Receiver (Provider)
+        hl_counter += 1
+        rcv_hl = hl_counter
+        st_segments.append(f"HL*{rcv_hl}*{src_hl}*21*1")
+        st_segments.append(f"NM1*1P*2*CLINIC GROUP PRACTICE*****XX*{provider_npi}")
+
+        # Loop 2000C: Subscriber
+        hl_counter += 1
+        sub_hl = hl_counter
+        st_segments.append(f"HL*{sub_hl}*{rcv_hl}*22*0")
+        st_segments.append(f"TRN*1*{row.QueueId}*9CLINICEDI")
+        st_segments.append(f"NM1*IL*1*{row.LastName.upper()}*{row.FirstName.upper()}****MI*{row.MemberId}")
+        st_segments.append(f"DMG*D8*{row.DateOfBirth.strftime('%Y%m%d')}")
+        st_segments.append(f"DTP*291*D8*{row.ServiceDate.strftime('%Y%m%d')}")
+        st_segments.append(f"EQ*{row.ServiceTypeCode}")
+
+        seg_count = len(st_segments) + 1
+        st_segments.append(f"SE*{seg_count}*{st_ctrl}")
+        segments.extend(st_segments)
+        tx_count += 1
+
+    segments.append(f"GE*{tx_count}*1")
+    segments.append(f"IEA*1*{control_num}")
+    return "~\n".join(segments) + "~\n"
+
+def main() -&gt; None:
+    conn_str = os.environ["SQL_EDI_CONN_STRING"]
+    sender_id = os.environ["EDI_SENDER_ID"]
+    receiver_id = os.environ["EDI_RECEIVER_ID"]
+    provider_npi = os.environ["CLINIC_NPI"]
+
+    with mssql_python.connect(conn_str, retry_policy=RETRY_POLICY) as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT TOP (500)
+                    QueueId, PayerCode, MemberId, FirstName, LastName, DateOfBirth, ServiceDate, ServiceTypeCode
+                FROM edi.EligibilityQueue
+                WHERE Status = 'PENDING'
+                  AND ServiceDate BETWEEN CAST(SYSUTCDATETIME() AS DATE) AND DATEADD(DAY, 7, CAST(SYSUTCDATETIME() AS DATE))
+                ORDER BY ServiceDate ASC, QueueId ASC;
+            """)
+            rows = cur.fetchall()
+            if not rows:
+                print("NO_PENDING_RECORDS")
+                return
+
+            control_num = datetime.now(timezone.utc).strftime("%H%M%S%f")[:9]
+            file_name = f"ELIG_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{control_num}.270"
+            tmp_path = STAGING_OUTBOUND / f"{file_name}.tmp"
+            final_path = STAGING_OUTBOUND / file_name
+
+            payload = build_270_transaction(rows, control_num, sender_id, receiver_id, provider_npi)
+            tmp_path.write_text(payload, encoding="ascii")
+            tmp_path.replace(final_path)
+
+            queue_ids = [(control_num, file_name, r.QueueId) for r in rows]
+            cur.executemany("""
+                UPDATE edi.EligibilityQueue
+                SET Status = 'SENT',
+                    BatchControlNumber = ?,
+                    OutboundFileName = ?,
+                    SentAtUtc = SYSUTCDATETIME(),
+                    UpdatedAtUtc = SYSUTCDATETIME()
+                WHERE QueueId = ? AND Status = 'PENDING';
+            """, queue_ids)
+            conn.commit()
+            print(f"GENERATED_BATCH={file_name};COUNT={len(rows)}")
+
+if __name__ == "__main__":
+    main()</code></pre>
+
+        <p>Two engineering details in this script merit particular attention. First, writing to a <code>.tmp</code>
+          extension and calling <code>Path.replace()</code> prevents PowerShell or WinSCP from uploading a partially
+          flushed file if two jobs overlap. Second, notice the console output emits only batch counts and filenames,
+          never patient names or member identifiers, preserving log hygiene from the first step onward.</p>
+
+        <h2>Step 2: Exchange Files via SFTP with PowerShell and WinSCP</h2>
+
+        <p>Once outbound <code>.270</code> batches reside in local staging, PowerShell delegates network transmission to
+          the WinSCP .NET assembly (<code>WinSCPnet.dll</code>). According to WinSCP release documentation through
+          version 6.7.2 (released December 10, 2026), the 6.7 series provides full compatibility with both Windows
+          PowerShell 5.1 and PowerShell 7+, native OpenSSH <code>ssh-agent</code> integration, and updated OpenSSL and
+          PuTTY cryptographic cores. Rather than invoking the legacy CLI executable and scraping stdout text, loading
+          <code>WinSCPnet.dll</code> gives PowerShell strongly typed session objects, deterministic exception handling,
+          and explicit transfer verification via <code>$transferResult.Check()</code>.</p>
+
+        <p>In production healthcare environments, authentication and host verification must never be relaxed. Scripts
+          should store SSH private key passphrases or clearinghouse passwords inside Windows Credential Manager or an
+          encrypted secret store rather than plain text files, and every <code>SessionOptions</code> block must enforce
+          an exact <code>SshHostKeyFingerprint</code> to prevent man-in-the-middle interception. Additionally, passing
+          <code>$False</code> as the third parameter to <code>PutFiles</code> lets the script archive outbound files into
+          a local encrypted archive folder only after <code>.Check()</code> succeeds, while passing <code>$True</code>
+          to <code>GetFiles</code> removes processed <code>.271</code> files from the clearinghouse inbox atomically so
+          they are not re-downloaded on subsequent polling intervals.</p>
+
+        <pre><code>param(
+    [Parameter(Mandatory)] [string]$WinScpDllPath,
+    [Parameter(Mandatory)] [string]$SftpHost,
+    [Parameter(Mandatory)] [string]$SftpUser,
+    [Parameter(Mandatory)] [string]$SshPrivateKeyPath,
+    [Parameter(Mandatory)] [string]$HostKeyFingerprint,
+    [string]$LocalOutbound   = "E:\EDI\Staging\Outbound",
+    [string]$LocalArchiveOut = "E:\EDI\Archive\Outbound",
+    [string]$LocalInbound    = "E:\EDI\Staging\Inbound",
+    [string]$RemoteOutbound  = "/outbound/270/",
+    [string]$RemoteInbound   = "/inbound/271/"
+)
+
+Add-Type -Path $WinScpDllPath
+
+$sessionOptions = New-Object WinSCP.SessionOptions -Property @{
+    Protocol              = [WinSCP.Protocol]::Sftp
+    HostName              = $SftpHost
+    UserName              = $SftpUser
+    SshPrivateKeyPath     = $SshPrivateKeyPath
+    SshHostKeyFingerprint = $HostKeyFingerprint
+}
+
+$session = New-Object WinSCP.Session
+
+try {
+    $session.Open($sessionOptions)
+
+    $transferOptions = New-Object WinSCP.TransferOptions
+    $transferOptions.TransferMode = [WinSCP.TransferMode]::Binary
+
+    # 1. Upload staged .270 batches and archive local originals upon verified transfer
+    $outboundFiles = Get-ChildItem -Path $LocalOutbound -Filter "*.270" -File
+    if ($outboundFiles.Count -gt 0) {
+        $putResult = $session.PutFiles("$LocalOutbound\*.270", $RemoteOutbound, $False, $transferOptions)
+        $putResult.Check()
+
+        foreach ($transfer in $putResult.Transfers) {
+            $destArchive = Join-Path $LocalArchiveOut (Split-Path $transfer.FileName -Leaf)
+            Move-Item -Path $transfer.FileName -Destination $destArchive -Force
+            Write-Output "UPLOADED_ARCHIVED=$(Split-Path $transfer.FileName -Leaf)"
+        }
+    }
+
+    # 2. Poll and download .271 responses; delete remote copy only after verified download ($True)
+    $getResult = $session.GetFiles("$RemoteInbound*.271", "$LocalInbound\", $True, $transferOptions)
+    $getResult.Check()
+
+    foreach ($transfer in $getResult.Transfers) {
+        Write-Output "DOWNLOADED=$(Split-Path $transfer.Destination -Leaf)"
+    }
+}
+finally {
+    $session.Dispose()
+}</code></pre>
+
+        <div class="callout-box warning">
+          <strong>Important Clearinghouse Polling Nuance</strong>
+          Batch clearinghouse turnaround times vary from several minutes to overnight depending on payer SLAs, unlike
+          CAQH CORE real-time HTTPS transactions capped at 20 seconds. Accordingly, the transfer script should never
+          block indefinitely waiting for a matching <code>.271</code> file during the same run; instead, each scheduled
+          execution uploads newly staged <code>.270</code> files and collects whatever <code>.271</code> responses
+          have arrived from earlier cycles.
+        </div>
+
+        <h2>Step 3: Parse 271 Segments and Upsert into SQL Server</h2>
+
+        <p>Parsing a returned X12 271 transaction requires respecting hierarchical loop boundaries rather than running
+          naive regular expressions across the file. Even though both <code>NM1</code> and <code>EB</code> segments use
+          standard delimiters (typically <code>*</code> for elements, <code>~</code> for segments, and <code>:</code> for
+          composite sub-elements, though the parser should dynamically read bytes 3 and 105 of the <code>ISA</code>
+          header), meaning depends heavily on context. A <code>TRN</code> segment establishes the active
+          <code>QueueId</code> for the current subscriber or dependent loop. Within Loop 2100C and Loop 2110C, four
+          segments carry the core operational intelligence:</p>
+
+        <ul>
+          <li><strong><code>NM1</code> (Individual or Organizational Name):</strong> Identifies the Information Source
+            (<code>PR</code>), Information Receiver (<code>1P</code>), and Subscriber (<code>IL</code>), confirming the
+            payer-matched member identifier and demographics.</li>
+          <li><strong><code>INS</code> (Subscriber/Dependent Relationship):</strong> Indicates whether the patient is
+            the insured subscriber (<code>INS01 = Y</code>, <code>INS02 = 18</code> for self) or a covered dependent
+            (such as <code>01</code> for spouse or <code>19</code> for child).</li>
+          <li><strong><code>EB</code> (Eligibility or Benefit Information):</strong> Carries coverage status in
+            <code>EB01</code> (for example, <code>1</code> for Active Coverage, <code>6</code> for Inactive,
+            <code>A</code> for Coinsurance, <code>B</code> for Copayment, and <code>C</code> for Deductible), Service
+            Type Code in <code>EB03</code>, dollar amount in <code>EB07</code>, and percentage in <code>EB08</code>.</li>
+          <li><strong><code>AAA</code> (Request Validation):</strong> Appears instead of benefit rows whenever a
+            subscriber inquiry fails payer validation. Under the CMS HETS 5010 Companion Guide, common
+            <code>AAA03</code> reject reason codes include <code>58</code> (invalid date range), <code>62</code>
+            (date outside allowable limits), <code>71</code> (beneficiary not found), <code>72</code> (invalid
+            Medicare ID/MBI), and <code>73</code> (non-matching subscriber name), while <code>AAA04</code> indicates
+            whether staff must correct and resubmit (<code>C</code>).</li>
+        </ul>
+
+        <p>The Python parser below reads each downloaded <code>.271</code> file, dynamically inspects the
+          <code>ISA</code> segment terminator and element separator, collapses repeating <code>EB</code> lines and
+          <code>AAA</code> rejections per <code>TRN</code> trace number, merges the flattened rows into
+          <code>edi.EligibilityResult</code> via SQL <code>MERGE</code>, updates <code>edi.EligibilityQueue</code> to
+          <code>VERIFIED</code> or <code>ERROR</code>, and moves the raw <code>.271</code> file into an encrypted local
+          archive.</p>
+
+        <pre><code>import os
+from decimal import Decimal
+from pathlib import Path
+import mssql_python
+
+STAGING_INBOUND = Path(r"E:\EDI\Staging\Inbound")
+ARCHIVE_INBOUND = Path(r"E:\EDI\Archive\Inbound")
+ARCHIVE_INBOUND.mkdir(parents=True, exist_ok=True)
+
+EB_LABELS = {
+    "1": "Active Coverage",
+    "6": "Inactive",
+    "A": "Coinsurance",
+    "B": "Copayment",
+    "C": "Deductible",
+    "G": "Out of Pocket (Stop Loss)",
+}
+
+def to_decimal(val: str):
+    return Decimal(val) if val and val.strip() else None
+
+def parse_271_file(file_path: Path):
+    raw = file_path.read_text(encoding="ascii", errors="strict")
+    if not raw.startswith("ISA") or len(raw) &lt; 106:
+        raise ValueError(f"Invalid ISA header in {file_path.name}")
+
+    elem_sep = raw[3]
+    seg_term = raw[105]
+    segments = [s.strip() for s in raw.split(seg_term) if s.strip()]
+
+    records = []
+    current = None
+
+    for seg in segments:
+        parts = seg.split(elem_sep)
+        tag = parts[0]
+
+        if tag == "TRN" and len(parts) &gt;= 3:
+            if current:
+                records.append(current)
+            current = {
+                "queue_id": int(parts[2]),
+                "trace_number": parts[2],
+                "relationship_code": None,
+                "subscriber_matched": True,
+                "benefits": {},
+                "reject_reason": None,
+                "followup_action": None,
+            }
+        elif current is None:
+            continue
+        elif tag == "INS" and len(parts) &gt;= 3:
+            current["relationship_code"] = parts[2]
+        elif tag == "AAA" and len(parts) &gt;= 5:
+            if parts[1] == "N":
+                current["subscriber_matched"] = False
+                current["reject_reason"] = parts[3]
+                current["followup_action"] = parts[4]
+        elif tag == "EB" and len(parts) &gt;= 4:
+            eb01 = parts[1]
+            stc = parts[3] or "30"
+            amt = to_decimal(parts[7]) if len(parts) &gt; 7 else None
+            pct = to_decimal(parts[8]) if len(parts) &gt; 8 else None
+
+            bucket = current["benefits"].setdefault(stc, {
+                "coverage_code": None,
+                "copay": None,
+                "deductible": None,
+                "coinsurance": None,
+            })
+
+            if eb01 in ("1", "6"):
+                bucket["coverage_code"] = eb01
+            elif eb01 == "B" and amt is not None:
+                bucket["copay"] = amt
+            elif eb01 == "C" and amt is not None:
+                bucket["deductible"] = amt
+            elif eb01 == "A" and pct is not None:
+                bucket["coinsurance"] = pct
+
+    if current:
+        records.append(current)
+    return records
+
+def main() -&gt; None:
+    conn_str = os.environ["SQL_EDI_CONN_STRING"]
+    inbound_files = sorted(STAGING_INBOUND.glob("*.271"))
+    if not inbound_files:
+        print("NO_INBOUND_FILES")
+        return
+
+    with mssql_python.connect(conn_str) as conn:
+        with conn.cursor() as cur:
+            for fpath in inbound_files:
+                parsed_records = parse_271_file(fpath)
+                for rec in parsed_records:
+                    if not rec["subscriber_matched"]:
+                        cur.execute("""
+                            MERGE edi.EligibilityResult AS tgt
+                            USING (SELECT ? AS QueueId, 'AAA' AS ServiceTypeCode, 'ERR' AS CoverageStatusCode) AS src
+                            ON tgt.QueueId = src.QueueId AND tgt.ServiceTypeCode = src.ServiceTypeCode
+                            WHEN MATCHED THEN UPDATE SET
+                                SubscriberMatched = 0, RejectReasonCode = ?, FollowUpActionCode = ?,
+                                SourceFileName = ?, ParsedAtUtc = SYSUTCDATETIME()
+                            WHEN NOT MATCHED THEN INSERT
+                                (QueueId, TraceNumber, RelationshipCode, SubscriberMatched, ServiceTypeCode,
+                                 CoverageStatusCode, CoverageStatusLabel, RejectReasonCode, FollowUpActionCode, SourceFileName)
+                            VALUES (?, ?, ?, 0, 'AAA', 'ERR', 'Validation Rejected', ?, ?, ?);
+                        """, (
+                            rec["queue_id"], rec["reject_reason"], rec["followup_action"], fpath.name,
+                            rec["queue_id"], rec["trace_number"], rec["relationship_code"],
+                            rec["reject_reason"], rec["followup_action"], fpath.name
+                        ))
+                        cur.execute("""
+                            UPDATE edi.EligibilityQueue
+                            SET Status = 'ERROR', UpdatedAtUtc = SYSUTCDATETIME()
+                            WHERE QueueId = ?;
+                        """, (rec["queue_id"],))
+                    else:
+                        for stc, b in rec["benefits"].items():
+                            code = b["coverage_code"] or "1"
+                            label = EB_LABELS.get(code, "Other Benefit")
+                            cur.execute("""
+                                MERGE edi.EligibilityResult AS tgt
+                                USING (SELECT ? AS QueueId, ? AS ServiceTypeCode, ? AS CoverageStatusCode) AS src
+                                ON tgt.QueueId = src.QueueId AND tgt.ServiceTypeCode = src.ServiceTypeCode
+                                   AND tgt.CoverageStatusCode = src.CoverageStatusCode
+                                WHEN MATCHED THEN UPDATE SET
+                                    CopayAmount = ?, DeductibleRemaining = ?, CoinsurancePercent = ?,
+                                    SourceFileName = ?, ParsedAtUtc = SYSUTCDATETIME()
+                                WHEN NOT MATCHED THEN INSERT
+                                    (QueueId, TraceNumber, RelationshipCode, SubscriberMatched, CoverageStatusCode,
+                                     CoverageStatusLabel, ServiceTypeCode, CopayAmount, DeductibleRemaining,
+                                     CoinsurancePercent, SourceFileName)
+                                VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?);
+                            """, (
+                                rec["queue_id"], stc, code,
+                                b["copay"], b["deductible"], b["coinsurance"], fpath.name,
+                                rec["queue_id"], rec["trace_number"], rec["relationship_code"],
+                                code, label, stc, b["copay"], b["deductible"], b["coinsurance"], fpath.name
+                            ))
+                        cur.execute("""
+                            UPDATE edi.EligibilityQueue
+                            SET Status = 'VERIFIED', UpdatedAtUtc = SYSUTCDATETIME()
+                            WHERE QueueId = ?;
+                        """, (rec["queue_id"],))
+
+                conn.commit()
+                fpath.replace(ARCHIVE_INBOUND / fpath.name)
+                print(f"PARSED_FILE={fpath.name};RECORDS={len(parsed_records)}")
+
+if __name__ == "__main__":
+    main()</code></pre>
+
+        <h2>Step 4: Orchestrate with PowerShell and Windows Task Scheduler</h2>
+
+        <p>Orchestration transforms three standalone scripts into an observable, fault-tolerant service. According to
+          Microsoft Learn documentation for PowerShell 7 (including versions 7.5 and 7.6), scheduled tasks targeting
+          modern PowerShell must invoke <code>C:\Program Files\PowerShell\7\pwsh.exe</code> directly using the
+          <code>-NoProfile -ExecutionPolicy Bypass -File</code> arguments rather than the legacy Windows PowerShell
+          5.1 executable or a Microsoft Store packaged install, which fails under Task Scheduler app-container limits.
+          Furthermore, wrapping the orchestration loop in <code>Start-Transcript</code> and
+          <code>Stop-Transcript</code> prevents silent failures when Task Scheduler runs non-interactively.</p>
+
+        <p>Crucially, alerting and logging in a HIPAA workflow must satisfy the minimum necessary standard. An error
+          alert sent to Microsoft Teams, Slack, or an operations mailbox must report the failing step, exit code, retry
+          count, and sanitized batch filename, while strictly omitting member IDs, patient names, dates of birth, or
+          raw X12 segment payloads. The orchestrator below wraps each stage in bounded exponential backoff and dispatches
+          HIPAA-safe webhook alerts only when retries are exhausted.</p>
+
+        <pre><code>$ErrorActionPreference = "Stop"
+$RunId = (Get-Date).ToUniversalTime().ToString("yyyyMMdd_HHmmss")
+$LogPath = "E:\EDI\Logs\orchestrator_$RunId.log"
+Start-Transcript -Path $LogPath -Append
+
+$PythonExe = "E:\EDI\venv\Scripts\python.exe"
+
+function Invoke-WithRetry {
+    param(
+        [Parameter(Mandatory)] [string]$StepName,
+        [Parameter(Mandatory)] [scriptblock]$Action,
+        [int]$MaxAttempts = 3,
+        [int]$InitialDelaySec = 10
+    )
+    $delay = $InitialDelaySec
+    for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+        try {
+            Write-Output "[$StepName] Attempt $attempt of $MaxAttempts starting."
+            &amp; $Action
+            Write-Output "[$StepName] Succeeded on attempt $attempt."
+            return
+        }
+        catch {
+            Write-Warning "[$StepName] Attempt $attempt failed: $($_.Exception.Message)"
+            if ($attempt -eq $MaxAttempts) {
+                throw "[$StepName] Exhausted $MaxAttempts attempts."
+            }
+            Start-Sleep -Seconds $delay
+            $delay = $delay * 2
+        }
+    }
+}
+
+function Send-HipaaSafeAlert {
+    param([string]$FailedStep, [string]$Summary)
+    $webhook = $env:OPS_ALERT_WEBHOOK_URL
+    if (-not $webhook) { return }
+    # Strictly exclude PHI/ePHI: transmit only RunId, StepName, and sanitized status.
+    $body = @{
+        text = "EDI 270/271 Pipeline Failure | RunId: $RunId | Step: $FailedStep | Summary: $Summary | Check local secure log: $LogPath"
+    } | ConvertTo-Json
+    Invoke-RestMethod -Uri $webhook -Method Post -ContentType "application/json" -Body $body | Out-Null
+}
+
+try {
+    Invoke-WithRetry -StepName "ExtractAndBuild270" -Action {
+        &amp; $PythonExe "E:\EDI\scripts\build_270.py"
+        if ($LASTEXITCODE -ne 0) { throw "Python build_270.py exited with $LASTEXITCODE" }
+    }
+
+    Invoke-WithRetry -StepName "WinScpSftpExchange" -Action {
+        &amp; "E:\EDI\scripts\exchange_sftp.ps1" `
+            -WinScpDllPath "C:\Program Files (x86)\WinSCP\WinSCPnet.dll" `
+            -SftpHost $env:CLEARINGHOUSE_SFTP_HOST `
+            -SftpUser $env:CLEARINGHOUSE_SFTP_USER `
+            -SshPrivateKeyPath "E:\EDI\Keys\clearinghouse_ed25519.ppk" `
+            -HostKeyFingerprint $env:CLEARINGHOUSE_HOST_FINGERPRINT
+    }
+
+    Invoke-WithRetry -StepName "ParseAndLoad271" -Action {
+        &amp; $PythonExe "E:\EDI\scripts\parse_271.py"
+        if ($LASTEXITCODE -ne 0) { throw "Python parse_271.py exited with $LASTEXITCODE" }
+    }
+}
+catch {
+    Send-HipaaSafeAlert -FailedStep "PipelineOrchestrator" -Summary $_.Exception.Message
+    throw
+}
+finally {
+    Stop-Transcript
+}</code></pre>
+
+        <p>Registering this orchestrator declaratively with PowerShell's native <code>ScheduledTasks</code> module
+          ensures the scheduled job configuration can be version-controlled alongside the scripts themselves.</p>
+
+        <pre><code>$Action = New-ScheduledTaskAction `
+    -Execute "C:\Program Files\PowerShell\7\pwsh.exe" `
+    -Argument '-NoProfile -ExecutionPolicy Bypass -File "E:\EDI\scripts\run_eligibility_pipeline.ps1"'
+
+$Trigger = New-ScheduledTaskTrigger -Once -At "05:00" `
+    -RepetitionInterval (New-TimeSpan -Minutes 30) `
+    -RepetitionDuration (New-TimeSpan -Days 3650)
+
+$Principal = New-ScheduledTaskPrincipal -UserId "DOMAIN\svc-edi-runner" -LogonType Password -RunLevel Highest
+$Settings  = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew
+
+Register-ScheduledTask -TaskName "HIPAA_270_271_Eligibility_Pipeline" `
+    -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force</code></pre>
+
+        <h2>Architectural Strengths and Operational Trade-Offs</h2>
+
+        <p>Evaluating this architecture objectively reveals clear operational advantages alongside non-trivial engineering
+          constraints that teams must weigh against alternative integration patterns.</p>
+
+        <p>On the side of clear strengths, a SQL-backed PowerShell and Python batch pipeline excels in cost efficiency,
+          determinism, and data sovereignty. Organizations avoid per-seat SaaS integration fees while reducing marginal
+          eligibility verification costs from manual benchmarks near $7.97 down to automated clearinghouse rates.
+          Additionally, storing every outbound queue state and flattened <code>EB</code>/<code>AAA</code> outcome in SQL
+          Server gives clinical intake staff, revenue-cycle analysts, and Power BI dashboards immediate visibility into
+          upcoming appointment readiness without waiting for EHR vendor exports. Even better, keeping <code>.270</code>
+          and <code>.271</code> files inside encrypted on-premises or private-cloud volumes minimizes external vendor
+          proliferation ahead of stricter HIPAA Security Rule enforcement.</p>
+
+        <p>Nevertheless, the architecture exhibits notable shortcomings that warrant careful planning before production
+          rollout. First, batch SFTP polling cannot match synchronous real-time eligibility latency: while CAQH CORE
+          Infrastructure rules require real-time HTTPS or SOAP endpoints to respond within 20 seconds for walk-in
+          patients, SFTP batch queues remain bound to clearinghouse file-sweep intervals and are therefore best suited
+          for scheduled appointments checked 24 to 72 hours in advance. Second, real-world X12 271 payloads frequently
+          diverge across commercial payers despite 005010X279A1 standardization. Some payers return minimal Service Type
+          Code <code>30</code> (Health Benefit Plan Coverage) responses that omit visit-level copays, whereas others emit
+          multiple <code>EB</code> segments across tiered network levels, forcing continuous maintenance of payer
+          mapping tables. Third, running orchestration on a single Windows host introduces an infrastructure single
+          point of failure and places direct responsibility on IT teams for rotating SSH keys, patching WinSCP and
+          Python dependencies, and monitoring BitLocker or Transparent Data Encryption (TDE) compliance.</p>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Operational Advantage</th>
+              <th>Operational Limitation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Cost &amp; ROI</strong></td>
+              <td>Eliminates third-party SaaS middleware fees and replaces $7.97 manual checks with automated batch
+                runs.</td>
+              <td>Requires internal engineering hours to maintain payer-specific <code>EB</code> mapping rules.</td>
+            </tr>
+            <tr>
+              <td><strong>Latency</strong></td>
+              <td>High throughput for next-day and 7-day appointment batches via single SFTP sessions.</td>
+              <td>Unsuitable for same-minute walk-in registration compared with 20-second CAQH CORE real-time APIs.</td>
+            </tr>
+            <tr>
+              <td><strong>Security &amp; Audit</strong></td>
+              <td>Full control over AES-256 storage, SSH fingerprints, and PHI-free alerting inside the organization
+                network.</td>
+              <td>Host patching, service-account rotation, and credential storage remain the team's direct compliance
+                burden.</td>
+            </tr>
+            <tr>
+              <td><strong>Maintainability</strong></td>
+              <td>Modern <code>mssql-python</code> removes separate ODBC Driver Manager installs; WinSCP .NET provides
+                clean exceptions.</td>
+              <td>Single Windows Task Scheduler host needs active monitoring and cold-standby failover for high
+                availability.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Conclusion</h2>
+
+        <p>Automating HIPAA 270/271 eligibility verification does not require surrendering patient data governance to an
+          opaque vendor portal or rebuilding clinic scheduling from scratch. By combining SQL Server as an auditable
+          state machine, Python with <code>mssql-python</code> for compliant X12 270 generation and structured 271
+          parsing, WinSCP for verified SFTP exchange, and PowerShell 7 on Task Scheduler for resilient orchestration,
+          healthcare engineering teams can eliminate repetitive manual lookups while maintaining strict control over
+          ePHI. Paired with real-time APIs for walk-in exceptions and disciplined payer mapping governance, this
+          four-stage architecture turns eligibility verification from a manual front-desk bottleneck into a measurable,
+          predictable data pipeline.</p>
+
+        <h2>References</h2>
+        <ul>
+          <li><a href="https://www.cms.gov/data-research/cms-information-technology/hipaa-eligibility-transaction-system-hets/hets-documentation-library"
+              target="_blank" rel="noopener noreferrer">CMS HETS Documentation Library (HETS2026-4 Companion Guide,
+              Version 16-0, November 17, 2026)</a></li>
+          <li><a href="https://www.caqh.org/" target="_blank" rel="noopener noreferrer">CAQH Index &amp; CAQH CORE
+              Eligibility and Benefits (270/271) Operating Rules (2025 Index published February 2026)</a></li>
+          <li><a href="https://learn.microsoft.com/en-us/sql/connect/python/mssql-python/" target="_blank"
+              rel="noopener noreferrer">Microsoft Learn: Python Driver for SQL Server (mssql-python 1.19.0 Release Notes,
+              November 2026)</a></li>
+          <li><a href="https://winscp.net/eng/docs/library_powershell" target="_blank" rel="noopener noreferrer">WinSCP
+              Official Documentation: Using WinSCP .NET Assembly from PowerShell (WinSCP 6.7.2, December 2026)</a></li>
+          <li><a href="https://learn.microsoft.com/en-us/powershell/scripting/overview" target="_blank"
+              rel="noopener noreferrer">Microsoft Learn: PowerShell 7 Documentation and Windows Task Scheduler
+              Automation</a></li>
+          <li><a href="https://www.hhs.gov/hipaa/for-professionals/security/index.html" target="_blank"
+              rel="noopener noreferrer">HHS Office for Civil Rights: HIPAA Security Rule and Unified Agenda Regulatory
+              Updates (2026)</a></li>
+        </ul>
+
+      </div>
+
+      <!-- Author Bio Section -->
+      <div
+        style="margin-top: 2.5rem; padding: 1.5rem; background: rgba(59,130,246,0.03); border-radius: var(--radius-m); border: 1px solid rgba(59,130,246,0.08);">
+        <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem; color: var(--clr-text-main);">About the Author</h3>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0 0 0.5rem 0;">
+          <strong>Jieun Park</strong> is an agentic AI engineer and business intelligence professional.
+        </p>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0;">
+          Jieun specializes in building LLM-powered SaaS applications and RAG (Retrieval-Augmented Generation)
+          systems that turn complex data into actionable intelligence. With a dual focus on AI engineering and
+          business intelligence strategy, she bridges the gap between cutting-edge AI development and
+          real-world business impact. Her work spans the full lifecycle from architecting intelligent
+          pipelines to delivering insights that drive decisions.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer style="padding:var(--space-l) 0;border-top:1px solid var(--clr-surface-alt);margin-top:var(--space-xl);">
+    <div class="container" style="text-align:center;">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <p style="color:var(--clr-text-muted);margin:var(--space-s) 0;">Providing clarity through data.</p>
+      <p style="font-size:0.875rem;color:var(--clr-text-muted);">&copy; 2026 Data Analytics &amp; Beyond. All
+        rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    window.addEventListener('scroll', () => {
+      const header = document.querySelector('.site-header');
+      if (window.scrollY > 50) {
+        header.classList.add('scrolled');
+        header.style.background = 'rgba(15, 23, 42, 0.9)';
+      } else {
+        header.classList.remove('scrolled');
+        header.style.background = 'rgba(30, 41, 59, 0.7)';
+      }
+    });
+  </script>
+</body>
+
+</html>
