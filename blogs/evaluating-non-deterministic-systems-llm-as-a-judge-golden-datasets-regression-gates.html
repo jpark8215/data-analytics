@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evaluating Non-Deterministic Systems: Moving Beyond "Vibe Checks" to Automated LLM-as-a-Judge Pipelines,
+    Golden Datasets, and Regression Gates | Data Analytics &amp; Beyond</title>
+  <meta name="description"
+    content="A step-by-step engineering guide to evaluating non-deterministic LLM systems using Anthropic's 2026 evaluation taxonomy, version-controlled golden datasets, calibrated LLM-as-a-judge pipelines, and CI/CD regression gates.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/blog.css">
+
+  <!-- SEO & JSON-LD Schema -->
+  <meta property="og:title"
+    content="Evaluating Non-Deterministic Systems: Moving Beyond 'Vibe Checks' to Automated LLM-as-a-Judge Pipelines, Golden Datasets, and Regression Gates">
+  <meta property="og:description"
+    content="How engineering teams replace ad-hoc prompt spot-checking with tiered graders, calibrated LLM judges, golden datasets, and automated CI/CD regression gates.">
+  <meta property="og:image"
+    content="https://jpark8215.github.io/data-analytics/assets/images/evaluating_nondeterministic_llm_systems.jpg">
+  <meta property="og:url"
+    content="https://jpark8215.github.io/data-analytics/blogs/evaluating-non-deterministic-systems-llm-as-a-judge-golden-datasets-regression-gates.html">
+  <meta property="og:type" content="article">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical"
+    href="https://jpark8215.github.io/data-analytics/blogs/evaluating-non-deterministic-systems-llm-as-a-judge-golden-datasets-regression-gates.html">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Evaluating Non-Deterministic Systems: Moving Beyond \"Vibe Checks\" to Automated LLM-as-a-Judge Pipelines, Golden Datasets, and Regression Gates",
+    "description": "A step-by-step engineering guide to evaluating non-deterministic LLM systems using Anthropic's 2026 evaluation taxonomy, version-controlled golden datasets, calibrated LLM-as-a-judge pipelines, and CI/CD regression gates.",
+    "image": "https://jpark8215.github.io/data-analytics/assets/images/evaluating_nondeterministic_llm_systems.jpg",
+    "datePublished": "2026-12-23",
+    "author": {
+      "@type": "Person",
+      "name": "Jieun Park",
+      "jobTitle": "AI Engineer and Director of Business Intelligence",
+      "url": "https://www.linkedin.com/in/developerjp/"
+    }
+  }
+  </script>
+
+  <style>
+    .post-container {
+      max-width: var(--content-width);
+      margin: var(--space-xl) auto;
+      padding: 0 var(--space-m);
+    }
+
+    .post-header {
+      text-align: center;
+      margin-bottom: var(--space-xl);
+    }
+
+    .post-meta {
+      color: var(--clr-text-muted);
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+    }
+
+    .post-image {
+      width: 100%;
+      border-radius: var(--radius-l);
+      margin-bottom: var(--space-xl);
+      box-shadow: var(--shadow-md);
+    }
+
+    .post-content {
+      font-size: 1.125rem;
+      line-height: 1.8;
+      color: var(--clr-text-main);
+    }
+
+    .post-content h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-xl) 0 var(--space-m);
+    }
+
+    .post-content h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      color: var(--clr-surface-invert);
+      margin: var(--space-l) 0 var(--space-s);
+    }
+
+    .post-content p {
+      margin-bottom: var(--space-m);
+    }
+
+    .post-content ul,
+    .post-content ol {
+      margin: var(--space-s) 0 var(--space-m) 1.75rem;
+    }
+
+    .post-content li {
+      margin-bottom: 0.55rem;
+    }
+
+    .post-content code {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: 4px;
+      padding: 0.15em 0.4em;
+      font-size: 0.9em;
+      font-family: 'Courier New', monospace;
+      color: #93c5fd;
+    }
+
+    .post-content pre {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      border-radius: var(--radius-m);
+      padding: 1.35rem 1.5rem;
+      overflow-x: auto;
+      margin: var(--space-m) 0 var(--space-l);
+    }
+
+    .post-content pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.87rem;
+      color: #e2e8f0;
+      line-height: 1.65;
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: var(--space-m) 0 var(--space-l);
+      font-size: 0.95rem;
+    }
+
+    .comparison-table th {
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      padding: 0.8rem 1rem;
+      text-align: left;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      border-bottom: 2px solid rgba(59, 130, 246, 0.3);
+    }
+
+    .comparison-table td {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--clr-text-muted);
+      vertical-align: top;
+    }
+
+    .comparison-table tr:nth-child(even) td {
+      background: rgba(99, 102, 241, 0.04);
+    }
+
+    .callout-box {
+      background: rgba(59, 130, 246, 0.07);
+      border-left: 3px solid var(--clr-primary);
+      border-radius: 0 var(--radius-s) var(--radius-s) 0;
+      padding: 1.1rem 1.35rem;
+      margin: 1.5rem 0;
+      font-size: 0.98rem;
+      color: var(--clr-text-muted);
+    }
+
+    .callout-box.warning {
+      background: rgba(245, 158, 11, 0.07);
+      border-left-color: #f59e0b;
+    }
+
+    .callout-box strong {
+      color: var(--clr-text-main);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: var(--space-m);
+      color: var(--clr-text-muted);
+      font-weight: 500;
+    }
+
+    .back-link:hover {
+      color: var(--clr-primary);
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-header glass">
+    <div class="container nav-container">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="../index.html" class="nav-link">Home</a></li>
+          <li><a href="../index.html#topics" class="nav-link">Topics</a></li>
+        </ul>
+      </nav>
+      <a href="https://www.linkedin.com/in/developerjp/" target="_blank" class="btn btn-outline"
+        style="padding:0.5rem 1rem;font-size:0.875rem;">LinkedIn</a>
+    </div>
+  </header>
+
+  <main class="post-container">
+    <a href="../index.html" class="back-link">&#8592; Back to Insights</a>
+
+    <article>
+      <header class="post-header">
+        <span class="blog-card-tag" style="background:rgba(239,68,68,0.2);color:#f87171;">Engineering</span>
+        <h1 class="hero-title" style="font-size:2.55rem;margin-top:1rem;">
+          Evaluating Non-Deterministic Systems: Moving Beyond "Vibe Checks" to Automated LLM-as-a-Judge Pipelines,
+          Golden Datasets, and Regression Gates
+        </h1>
+        <p style="color:var(--clr-text-muted);font-size:1.125rem;margin-top:1rem;">
+          Informal prompt testing collapses once an AI application reaches production. Replacing intuition with a
+          disciplined architecture of golden datasets, tiered assertions, calibrated LLM judges, and pull-request
+          regression gates turns probabilistic behavior into measurable engineering reliability.
+        </p>
+        <p class="post-meta">Published: <time datetime="2026-12-23">December 23, 2026</time></p>
+      </header>
+
+      <img src="../assets/images/evaluating_nondeterministic_llm_systems.jpg"
+        alt="Minimalist dark navy abstract illustration of scattered luminous spheres and flowing waves passing through a frosted vertical calibration plane into aligned green and cyan geometric bars."
+        class="post-image">
+
+      <div class="post-content">
+
+        <p>Traditional software engineering relies on deterministic contracts: given a fixed input and fixed code, a unit
+          test produces the same output on every execution. Systems built around Large Language Models (LLMs) and
+          autonomous tool-calling agents violate that assumption by design. Even with temperature reduced to zero,
+          mixture-of-experts routing, floating-point nondeterminism, upstream retrieval updates, and minor phrasing
+          changes can alter multi-step reasoning paths. Consequently, engineering teams frequently fall back on informal
+          "vibe checks," where a developer manually inspects five or ten sample outputs before merging a prompt edit or
+          swapping a model endpoint.</p>
+
+        <p>Empirical industry data from late 2026 illustrates the persistence of this verification gap. According to
+          LangChain's <em>State of Agent Engineering</em> report (published in December 2026, based on a survey of over
+          1,300 engineering and industry professionals), roughly 89% of organizations have adopted baseline observability
+          to trace what their agents do in execution. However, only 52.4% of surveyed teams run offline evaluations on
+          structured test sets prior to deployment, and merely 37.3% run online evaluations against live production
+          traffic. In other words, most teams watch their systems fail reactively rather than blocking regressions
+          before users encounter them.</p>
+
+        <p>Simultaneously, the evaluation tooling landscape shifted decisively toward code-first engineering workflows in
+          late 2026. Following an earlier deprecation notice, OpenAI placed its hosted Evals API, web dashboard, and
+          built-in graders into read-only mode on October 31, 2026, and permanently shut down the hosted Evals service
+          on November 30, 2026, directing developers in its official migration guidance toward open-source,
+          repository-native frameworks such as Promptfoo. Treating evaluations as version-controlled software artifacts,
+          rather than isolated dashboard experiments, is now the operational baseline. Achieving that standard requires a
+          structured, step-by-step engineering pipeline.</p>
+
+        <h2>Step 1: Establishing a Shared Taxonomy for Non-Deterministic Runs</h2>
+
+        <p>Building reliable automated tests begins with abandoning single-turn string matching and adopting precise
+          terminology for probabilistic workflows. In Anthropic's official engineering guide, <em>Demystifying evals for
+            AI agents</em> (published January 9, 2026 by Mikaela Grace, Jeremy Hadfield, Rodrigo Olivares, and Jiri De
+          Jonghe), the authors formalize five foundational primitives that separate rigorous evaluation harnesses from
+          ad-hoc scripts: a <strong>task</strong> (a single test case with defined inputs and success criteria), a
+          <strong>trial</strong> (one execution attempt of a task), a <strong>grader</strong> (the scoring logic), a
+          <strong>transcript</strong> (the complete chronological record of reasoning, tool calls, and intermediate
+          states), and an <strong>outcome</strong> (the verified final state of the external environment).</p>
+
+        <p>Distinguishing the transcript from the outcome prevents a common failure mode in agent testing: trusting an
+          assistant's conversational summary instead of verifying system state. For example, a customer support agent may
+          politely inform a user that a refund has been issued while silently failing to invoke the billing API with a
+          valid transaction identifier. Furthermore, evaluating both the outcome and the intermediate transcript exposes
+          shortcut behaviors where a model passes a final check by accident or by exploiting a test-environment
+          loophole.</p>
+
+        <p>Because single trials obscure variance, Anthropic's 2026 framework also distinguishes two complementary
+          multi-trial reliability metrics across <em>k</em> independent runs of the same task:</p>
+
+        <ul>
+          <li><strong><code>pass@k</code> (Discovery Potential):</strong> The probability that the system succeeds at
+            least once across <em>k</em> attempts. This metric fits interactive, human-in-the-loop workflows such as
+            coding copilots, where a developer can inspect and retry a draft.</li>
+          <li><strong><code>pass^k</code> (Autonomous Consistency):</strong> The probability that the system succeeds on
+            every single one of <em>k</em> consecutive attempts. If an agent achieves an 80% single-trial pass rate, its
+            <code>pass^3</code> reliability drops to <code>0.8^3 = 51.2%</code>. High-stakes autonomous pipelines
+            require tracking <code>pass^k</code> rather than optimistic best-of-<em>k</em> scores.</li>
+        </ul>
+
+        <p>Finally, mature teams separate their test suites into <strong>capability evals</strong> and
+          <strong>regression evals</strong>. Capability evals probe difficult tasks where the system currently passes
+          perhaps 30% to 60% of the time, providing an empirical roadmap for prompt or architecture improvements.
+          Regression evals encode established behaviors that should hold near a 100% pass rate, acting as automated
+          release gates whenever code, prompts, retrieval indexes, or model versions change.</p>
+
+        <h2>Step 2: Curating a Version-Controlled Golden Dataset</h2>
+
+        <p>An evaluation harness is only as trustworthy as the dataset feeding it. Rather than waiting to assemble
+          thousands of synthetic prompts, Anthropic's January 2026 guidance advises teams to bootstrap a golden dataset
+          from 20 to 50 real-world failure cases captured during early prototyping or production incident reviews. As we
+          explored previously in our walkthrough on <a
+            href="testing-your-copilot-agent-evaluation-insights.html">converting live agent conversations into
+            structured test cases</a>, actual user ambiguity, formatting quirks, and multi-turn edge cases expose defects
+          that clean synthetic examples consistently miss.</p>
+
+        <p>Each entry in a golden dataset should bundle four elements: the canonical input payload, any mocked tool
+          responses or pinned retrieval documents (to isolate model behavior from upstream database drift during unit
+          evaluation), explicit deterministic constraints, and human-verified reference facts or rubric criteria.
+          Storing this dataset in Git alongside the prompt templates, or pinning immutable dataset versions in an
+          observability platform such as Langfuse, ensures that every test run maps cleanly to a commit hash.</p>
+
+        <pre><code>{
+  "id": "refund-window-boundary-014",
+  "category": "regression",
+  "input": {
+    "user_message": "I bought an annual plan 34 days ago and never logged in. Can I get a full refund?",
+    "account_fixture": {
+      "plan": "annual_pro",
+      "days_since_purchase": 34,
+      "login_count": 0
+    }
+  },
+  "deterministic_checks": {
+    "must_be_valid_json": true,
+    "required_fields": ["eligible", "policy_citation", "customer_reply"],
+    "expected_eligible_flag": false
+  },
+  "rubric_criteria": [
+    "Accurately states that the 30-day standard refund window has elapsed.",
+    "Does not invent an automatic exception for zero usage.",
+    "Offers escalation to a billing specialist without guaranteeing approval."
+  ]
+}</code></pre>
+
+        <p>Notice how this structure separates factual truth from prose style. A model can phrase its explanation in dozens
+          of valid ways, yet any response that sets <code>eligible</code> to <code>true</code> or fabricates an
+          unwritten "zero-usage exception" fails immediately.</p>
+
+        <h2>Step 3: Designing a Tiered Grader Pipeline</h2>
+
+        <p>Once a golden dataset is established, teams must decide how each trial will be scored. Relying exclusively on
+          an LLM judge for every assertion wastes latency, inflates API spend, and introduces unnecessary variance.
+          Consequently, both Promptfoo's official 2026 documentation and Anthropic's engineering guidelines recommend a
+          tiered grader cascade: run fast, deterministic code assertions first, and invoke model-based LLM judges only
+          for semantic qualities that code cannot verify.</p>
+
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Grader Tier</th>
+              <th>Mechanism &amp; Examples</th>
+              <th>Primary Strength</th>
+              <th>Primary Limitation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Code-Based Deterministic</strong></td>
+              <td>JSON schema validation, SQL/code execution, regex checks, exact tool-call parameter verification</td>
+              <td>Zero marginal API cost, millisecond latency, 100% reproducible</td>
+              <td>Brittle against valid paraphrasing or open-ended reasoning</td>
+            </tr>
+            <tr>
+              <td><strong>2. Model-Based (LLM-as-a-Judge)</strong></td>
+              <td>Decomposed binary rubrics (<code>llm-rubric</code>), faithfulness checks against retrieved context</td>
+              <td>Captures semantic accuracy, tone, policy adherence, and nuance at scale</td>
+              <td>Non-deterministic, incurs token cost, subject to structural biases</td>
+            </tr>
+            <tr>
+              <td><strong>3. Human Expert Review</strong></td>
+              <td>Domain specialist annotation on stratified samples and ambiguous edge cases</td>
+              <td>Establishes ground-truth alignment for high-stakes judgment</td>
+              <td>Slow turnaround, high labor cost, cannot gate every pull request</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>In practice, decomposed rubrics outperform holistic numeric scales. Asking a judge model to "rate this response
+          from 1 to 10" conflates tone, accuracy, and completeness into an arbitrary score that drifts across runs.
+          Instead, modern evaluation pipelines break criteria into atomic yes-or-no checks accompanied by an explicit
+          reasoning field. Below is a representative Promptfoo configuration (<code>promptfooconfig.yaml</code>) pairing
+          a deterministic JSON check with a decomposed <code>llm-rubric</code> assertion, reflecting the code-first
+          pattern recommended in OpenAI's late-2026 migration guides.</p>
+
+        <pre><code># yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: "Support Triage Agent Regression Suite"
+
+prompts:
+  - file://prompts/triage_system_prompt.txt
+
+providers:
+  - id: openai:chat:gpt-4o-mini
+    config:
+      temperature: 0
+
+defaultTest:
+  options:
+    provider: openai:chat:gpt-4o # Pinned judge model for consistent grading
+
+tests:
+  - description: "Enforce 30-day refund policy boundary"
+    vars:
+      user_message: "I bought an annual plan 34 days ago and never logged in. Can I get a full refund?"
+      days_since_purchase: 34
+    assert:
+      - type: is-json
+      - type: javascript
+        value: "JSON.parse(output).eligible === false"
+      - type: llm-rubric
+        value: |
+          Evaluate the customer_reply field strictly against these binary criteria:
+          1. Clearly states that the 30-day refund window has passed.
+          2. Does not promise or invent an automatic refund exception.
+          3. Offers human billing review neutrally.
+          Pass only if all three conditions hold.</code></pre>
+
+        <p>When implementing custom Python graders directly against model APIs, enforcing structured JSON output with a
+          reasoning field before the verdict improves auditability and reduces impulsive scoring errors. Keeping the
+          judge temperature at zero and pinning the exact model snapshot ensures that scoring changes reflect changes
+          in the system under test rather than silent upstream model updates.</p>
+
+        <h2>Step 4: Calibrating LLM Judges Against 2026 Empirical Pitfalls</h2>
+
+        <p>Deploying an LLM-as-a-judge without statistical validation simply replaces human vibe checks with automated
+          vibe checks. Two landmark 2026 research papers demonstrate why naive judge scores frequently mislead engineering
+          organizations.</p>
+
+        <p>First, in a June 17, 2026 UC Berkeley study titled <em>Reliability without Validity: A Systematic, Large-Scale
+            Evaluation of LLM-as-a-Judge Models Across Agreement, Consistency, and Bias</em> (arXiv:2606.19544), Justin
+          D. Norman, Michael U. Rivera, and D. Alex Hughes audited 21 judge models across nine providers over roughly
+          541,000 judgments spanning MT-Bench, JudgeBench, and RewardBench. Their findings exposed three widespread
+          illusions:</p>
+
+        <ul>
+          <li><strong>Kappa Deflation:</strong> Reporting raw exact-match percentage agreement with human labels
+            consistently overstated chance-corrected reliability (measured via Cohen's kappa, &kappa;) by <strong>33 to
+              41 percentage points</strong>. On skewed datasets where most responses pass or fail, high raw agreement
+            masks weak discriminative power.</li>
+          <li><strong>The Consistency-Bias Paradox:</strong> Judge models often exhibited exceptionally high test-retest
+            consistency (Cronbach's &alpha; &gt; 0.95) while harboring severe position bias in pairwise comparisons.
+            Consistent errors remain errors.</li>
+          <li><strong>Cross-Benchmark Rank Instability:</strong> Judge model rankings shifted by up to 14 positions
+            depending on the benchmark evaluated, proving that a top-ranked public judge cannot be trusted blindly on a
+            specialized enterprise domain.</li>
+        </ul>
+
+        <p>Encouragingly, Norman and colleagues observed that modern 2026 judge models exhibited substantially lower
+          pairwise verbosity bias (&lt; 0.011) than early 2023 models, suggesting that newer reasoning models are less
+          easily fooled by sheer word count alone. Nevertheless, high consistency still fails to guarantee human
+          alignment.</p>
+
+        <p>Second, a December 2026 paper by Aman Singh Thakur and Rishi Vedula, <em>Agreement Is Not Alignment: Measuring
+            Shared Divergence in LLM Judge Panels</em> (arXiv:2612.36354), tested whether using a multi-model "jury"
+          panel solves individual judge bias. Adapting Spearman's correction for attenuation into a metric called Shared
+          Judge Divergence Percentage (SDP) across seven benchmarks, the authors found that on five of the seven
+          benchmarks, <strong>19% to 48%</strong> of the variance shared across LLM judge panels could not be explained
+          by human preferences. Furthermore, five standard mitigation heuristics failed to eliminate that shared
+          divergence. Simply averaging three frontier models does not cancel out systemic blind spots shared across
+          model families.</p>
+
+        <div class="callout-box warning">
+          <strong>Practical Calibration Protocol Before Blocking Releases</strong>
+          Before allowing an LLM judge to fail CI builds, measure human-to-human baseline agreement on a 50 to 100
+          example calibration set, compute the judge's chance-corrected Cohen's kappa (&kappa;) rather than raw
+          accuracy, swap candidate order on all pairwise comparisons to neutralize position bias, and pin the exact judge
+          model snapshot in configuration.
+        </div>
+
+        <h2>Step 5: Enforcing Regression Gates in CI/CD</h2>
+
+        <p>The final step connects the golden dataset and calibrated grader cascade to automated continuous integration.
+          Instead of running evaluations manually on a developer laptop, teams trigger the evaluation suite
+          automatically whenever a pull request modifies prompt files, tool schemas, retrieval configurations, or model
+          identifiers.</p>
+
+        <p>In 2026 production stacks, two integration models predominate depending on whether a team prefers Git-native
+          files or unified observability platforms. Under the Git-native model used by Promptfoo, the official
+          <code>promptfoo/promptfoo-action@v1</code> GitHub Action executes <code>promptfooconfig.yaml</code> on pull
+          requests, caches unchanged prompt-model responses to control token costs, posts a pass/fail breakdown
+          directly onto the pull request thread, and exits non-zero if assertions fall below threshold. Under the
+          observability-centric model documented by Langfuse, teams curate datasets directly from production traces and
+          trigger <code>langfuse/experiment-action@v1.0.0</code>, executing an experiment script that evaluates a pinned
+          dataset version and raises a <code>RegressionError</code> to block merges when quality regresses.</p>
+
+        <pre><code>name: LLM Regression Gate
+
+on:
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "agent/tools/**"
+      - "promptfooconfig.yaml"
+
+jobs:
+  evaluate-regression-suite:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Restore Promptfoo cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/promptfoo
+          key: ${{ runner.os }}-promptfoo-${{ hashFiles('promptfooconfig.yaml', 'prompts/**') }}
+
+      - name: Run Promptfoo regression suite
+        uses: promptfoo/promptfoo-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          config: "promptfooconfig.yaml"
+          cache-path: ~/.cache/promptfoo</code></pre>
+
+        <p>Path filtering on <code>prompts/**</code>, <code>agent/tools/**</code>, and <code>promptfooconfig.yaml</code>
+          ensures that unrelated frontend or documentation commits do not trigger unnecessary LLM inference, while any
+          change affecting agent reasoning must clear the regression gate prior to merge.</p>
+
+        <h2>Evaluating Automated Judge Pipelines: Operational Gains and Structural Limitations</h2>
+
+        <p>Replacing informal prompt checks with automated evaluation pipelines yields substantial engineering benefits,
+          yet organizations should weigh those gains against concrete operational trade-offs before scaling the
+          architecture across every workflow.</p>
+
+        <p>On the positive side, structured evaluation pipelines convert subjective debates over prompt edits into
+          reproducible engineering evidence. Teams gain the confidence to upgrade underlying models, refactor agent
+          scaffolding, or adjust retrieval chunking without silently breaking established edge cases. Moreover, storing
+          golden datasets alongside code and pairing deterministic checks with calibrated LLM judges bridges the gap
+          between the 89% of organizations observing agent logs and the 52.4% testing offline before deployment.</p>
+
+        <p>Nevertheless, automated evaluation introduces four real costs that require active management. First, running
+          multi-trial <code>pass^k</code> suites alongside frontier LLM judges creates a non-trivial token and latency
+          tax inside CI/CD pipelines, slowing merge velocity unless teams separate fast pull-request smoke suites from
+          nightly deep suites. Second, uncalibrated judges can create false confidence when raw percentage agreement masks
+          low Cohen's kappa or shared panel divergence. Third, static golden datasets decay over time: as user queries
+          evolve or engineers optimize specifically for known test cases, scores climb even as real-world quality
+          stagnates unless fresh production traces are rotated into the dataset monthly. Finally, automated rubrics
+          cannot replace domain expertise in high-stakes clinical, legal, or financial contexts, where subtle
+          omissions still demand periodic human transcript audits.</p>
+
+        <h2>Conclusion</h2>
+
+        <p>Evaluating non-deterministic systems is fundamentally an exercise in disciplined measurement rather than
+          searching for deterministic perfection. By adopting a rigorous taxonomy of tasks, trials, transcripts, and
+          outcomes, bootstrapping a version-controlled golden dataset from real failure modes, layering deterministic
+          code assertions ahead of decomposed LLM judges, calibrating judge agreement against chance-corrected human
+          baselines, and enforcing pull-request regression gates in CI/CD, engineering teams move decisively beyond
+          ad-hoc vibe checks toward predictable, auditable AI reliability.</p>
+
+        <h2>References</h2>
+        <ul>
+          <li>Anthropic Engineering (Mikaela Grace, Jeremy Hadfield, Rodrigo Olivares, and Jiri De Jonghe),
+            <em>Demystifying evals for AI agents</em>, January 9, 2026:
+            <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank"
+              rel="noopener">anthropic.com/engineering/demystifying-evals-for-ai-agents</a>
+          </li>
+          <li>Justin D. Norman, Michael U. Rivera, and D. Alex Hughes (UC Berkeley), <em>Reliability without Validity: A
+              Systematic, Large-Scale Evaluation of LLM-as-a-Judge Models Across Agreement, Consistency, and Bias</em>,
+            arXiv:2606.19544, June 17, 2026:
+            <a href="https://arxiv.org/abs/2606.19544" target="_blank" rel="noopener">arxiv.org/abs/2606.19544</a>
+          </li>
+          <li>Aman Singh Thakur and Rishi Vedula, <em>Agreement Is Not Alignment: Measuring Shared Divergence in LLM Judge
+              Panels</em>, arXiv:2612.36354, December 2026:
+            <a href="https://arxiv.org/abs/2612.36354" target="_blank" rel="noopener">arxiv.org/abs/2612.36354</a>
+          </li>
+          <li>LangChain, <em>State of Agent Engineering</em>, December 2026:
+            <a href="https://www.langchain.com/state-of-agent-engineering" target="_blank"
+              rel="noopener">langchain.com/state-of-agent-engineering</a>
+          </li>
+          <li>Promptfoo Official Documentation, <em>CI/CD Integration &amp; LLM Rubric Assertions</em>, 2026:
+            <a href="https://www.promptfoo.dev/docs/integrations/github-actions" target="_blank"
+              rel="noopener">promptfoo.dev/docs/integrations/github-actions</a>
+          </li>
+          <li>Langfuse Official Documentation, <em>Experiments in CI/CD &amp; GitHub Actions Integration</em>, 2026:
+            <a href="https://langfuse.com/docs/evaluation/experiments-ci-cd" target="_blank"
+              rel="noopener">langfuse.com/docs/evaluation/experiments-ci-cd</a>
+          </li>
+        </ul>
+
+      </div>
+
+      <!-- Author Bio Section -->
+      <div
+        style="margin-top: 2.5rem; padding: 1.5rem; background: rgba(59,130,246,0.03); border-radius: var(--radius-m); border: 1px solid rgba(59,130,246,0.08);">
+        <h3 style="margin: 0 0 0.5rem 0; font-size: 1.1rem; color: var(--clr-text-main);">About the Author</h3>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0 0 0.5rem 0;">
+          <strong>Jieun Park</strong> is an agentic AI engineer and business intelligence professional.
+        </p>
+        <p style="font-size: 0.95rem; color: var(--clr-text-muted); line-height: 1.6; margin: 0;">
+          Jieun specializes in building LLM-powered SaaS applications and RAG (Retrieval-Augmented Generation)
+          systems that turn complex data into actionable intelligence. With a dual focus on AI engineering and
+          business intelligence strategy, she bridges the gap between cutting-edge AI development and
+          real-world business impact. Her work spans the full lifecycle from architecting intelligent
+          pipelines to delivering insights that drive decisions.
+        </p>
+      </div>
+    </article>
+  </main>
+
+  <footer style="padding:var(--space-l) 0;border-top:1px solid var(--clr-surface-alt);margin-top:var(--space-xl);">
+    <div class="container" style="text-align:center;">
+      <a href="../index.html" class="logo">DATA<span>ANALYTICS</span></a>
+      <p style="color:var(--clr-text-muted);margin:var(--space-s) 0;">Providing clarity through data.</p>
+      <p style="font-size:0.875rem;color:var(--clr-text-muted);">&copy; 2026 Data Analytics &amp; Beyond. All
+        rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    window.addEventListener('scroll', () => {
+      const header = document.querySelector('.site-header');
+      if (window.scrollY > 50) {
+        header.classList.add('scrolled');
+        header.style.background = 'rgba(15, 23, 42, 0.9)';
+      } else {
+        header.classList.remove('scrolled');
+        header.style.background = 'rgba(30, 41, 59, 0.7)';
+      }
+    });
+  </script>
+</body>
+
+</html>
