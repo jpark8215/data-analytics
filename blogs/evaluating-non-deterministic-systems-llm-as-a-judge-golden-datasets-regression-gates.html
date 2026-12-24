@@ -235,7 +235,8 @@
 
       <div class="post-content">
 
-        <p>Traditional software engineering relies on deterministic contracts: given a fixed input and fixed code, a unit
+        <p>Traditional software engineering relies on deterministic contracts: given a fixed input and fixed code, a
+          unit
           test produces the same output on every execution. Systems built around Large Language Models (LLMs) and
           autonomous tool-calling agents violate that assumption by design. Even with temperature reduced to zero,
           mixture-of-experts routing, floating-point nondeterminism, upstream retrieval updates, and minor phrasing
@@ -245,18 +246,21 @@
 
         <p>Empirical industry data from late 2026 illustrates the persistence of this verification gap. According to
           LangChain's <em>State of Agent Engineering</em> report (published in December 2026, based on a survey of over
-          1,300 engineering and industry professionals), roughly 89% of organizations have adopted baseline observability
+          1,300 engineering and industry professionals), roughly 89% of organizations have adopted baseline
+          observability
           to trace what their agents do in execution. However, only 52.4% of surveyed teams run offline evaluations on
           structured test sets prior to deployment, and merely 37.3% run online evaluations against live production
           traffic. In other words, most teams watch their systems fail reactively rather than blocking regressions
           before users encounter them.</p>
 
-        <p>Simultaneously, the evaluation tooling landscape shifted decisively toward code-first engineering workflows in
+        <p>Simultaneously, the evaluation tooling landscape shifted decisively toward code-first engineering workflows
+          in
           late 2026. Following an earlier deprecation notice, OpenAI placed its hosted Evals API, web dashboard, and
           built-in graders into read-only mode on October 31, 2026, and permanently shut down the hosted Evals service
           on November 30, 2026, directing developers in its official migration guidance toward open-source,
           repository-native frameworks such as Promptfoo. Treating evaluations as version-controlled software artifacts,
-          rather than isolated dashboard experiments, is now the operational baseline. Achieving that standard requires a
+          rather than isolated dashboard experiments, is now the operational baseline. Achieving that standard requires
+          a
           structured, step-by-step engineering pipeline.</p>
 
         <h2>Step 1: Establishing a Shared Taxonomy for Non-Deterministic Runs</h2>
@@ -268,10 +272,12 @@
           ad-hoc scripts: a <strong>task</strong> (a single test case with defined inputs and success criteria), a
           <strong>trial</strong> (one execution attempt of a task), a <strong>grader</strong> (the scoring logic), a
           <strong>transcript</strong> (the complete chronological record of reasoning, tool calls, and intermediate
-          states), and an <strong>outcome</strong> (the verified final state of the external environment).</p>
+          states), and an <strong>outcome</strong> (the verified final state of the external environment).
+        </p>
 
         <p>Distinguishing the transcript from the outcome prevents a common failure mode in agent testing: trusting an
-          assistant's conversational summary instead of verifying system state. For example, a customer support agent may
+          assistant's conversational summary instead of verifying system state. For example, a customer support agent
+          may
           politely inform a user that a refund has been issued while silently failing to invoke the billing API with a
           valid transaction identifier. Furthermore, evaluating both the outcome and the intermediate transcript exposes
           shortcut behaviors where a model passes a final check by accident or by exploiting a test-environment
@@ -287,14 +293,16 @@
           <li><strong><code>pass^k</code> (Autonomous Consistency):</strong> The probability that the system succeeds on
             every single one of <em>k</em> consecutive attempts. If an agent achieves an 80% single-trial pass rate, its
             <code>pass^3</code> reliability drops to <code>0.8^3 = 51.2%</code>. High-stakes autonomous pipelines
-            require tracking <code>pass^k</code> rather than optimistic best-of-<em>k</em> scores.</li>
+            require tracking <code>pass^k</code> rather than optimistic best-of-<em>k</em> scores.
+          </li>
         </ul>
 
         <p>Finally, mature teams separate their test suites into <strong>capability evals</strong> and
           <strong>regression evals</strong>. Capability evals probe difficult tasks where the system currently passes
           perhaps 30% to 60% of the time, providing an empirical roadmap for prompt or architecture improvements.
           Regression evals encode established behaviors that should hold near a 100% pass rate, acting as automated
-          release gates whenever code, prompts, retrieval indexes, or model versions change.</p>
+          release gates whenever code, prompts, retrieval indexes, or model versions change.
+        </p>
 
         <h2>Step 2: Curating a Version-Controlled Golden Dataset</h2>
 
@@ -303,7 +311,8 @@
           from 20 to 50 real-world failure cases captured during early prototyping or production incident reviews. As we
           explored previously in our walkthrough on <a
             href="testing-your-copilot-agent-evaluation-insights.html">converting live agent conversations into
-            structured test cases</a>, actual user ambiguity, formatting quirks, and multi-turn edge cases expose defects
+            structured test cases</a>, actual user ambiguity, formatting quirks, and multi-turn edge cases expose
+          defects
           that clean synthetic examples consistently miss.</p>
 
         <p>Each entry in a golden dataset should bundle four elements: the canonical input payload, any mocked tool
@@ -335,7 +344,8 @@
   ]
 }</code></pre>
 
-        <p>Notice how this structure separates factual truth from prose style. A model can phrase its explanation in dozens
+        <p>Notice how this structure separates factual truth from prose style. A model can phrase its explanation in
+          dozens
           of valid ways, yet any response that sets <code>eligible</code> to <code>true</code> or fabricates an
           unwritten "zero-usage exception" fails immediately.</p>
 
@@ -365,7 +375,8 @@
             </tr>
             <tr>
               <td><strong>2. Model-Based (LLM-as-a-Judge)</strong></td>
-              <td>Decomposed binary rubrics (<code>llm-rubric</code>), faithfulness checks against retrieved context</td>
+              <td>Decomposed binary rubrics (<code>llm-rubric</code>), faithfulness checks against retrieved context
+              </td>
               <td>Captures semantic accuracy, tone, policy adherence, and nuance at scale</td>
               <td>Non-deterministic, incurs token cost, subject to structural biases</td>
             </tr>
@@ -378,7 +389,8 @@
           </tbody>
         </table>
 
-        <p>In practice, decomposed rubrics outperform holistic numeric scales. Asking a judge model to "rate this response
+        <p>In practice, decomposed rubrics outperform holistic numeric scales. Asking a judge model to "rate this
+          response
           from 1 to 10" conflates tone, accuracy, and completeness into an arbitrary score that drifts across runs.
           Instead, modern evaluation pipelines break criteria into atomic yes-or-no checks accompanied by an explicit
           reasoning field. Below is a representative Promptfoo configuration (<code>promptfooconfig.yaml</code>) pairing
@@ -425,10 +437,12 @@ tests:
         <h2>Step 4: Calibrating LLM Judges Against 2026 Empirical Pitfalls</h2>
 
         <p>Deploying an LLM-as-a-judge without statistical validation simply replaces human vibe checks with automated
-          vibe checks. Two landmark 2026 research papers demonstrate why naive judge scores frequently mislead engineering
+          vibe checks. Two landmark 2026 research papers demonstrate why naive judge scores frequently mislead
+          engineering
           organizations.</p>
 
-        <p>First, in a June 17, 2026 UC Berkeley study titled <em>Reliability without Validity: A Systematic, Large-Scale
+        <p>First, in a June 17, 2026 UC Berkeley study titled <em>Reliability without Validity: A Systematic,
+            Large-Scale
             Evaluation of LLM-as-a-Judge Models Across Agreement, Consistency, and Bias</em> (arXiv:2606.19544), Justin
           D. Norman, Michael U. Rivera, and D. Alex Hughes audited 21 judge models across nine providers over roughly
           541,000 judgments spanning MT-Bench, JudgeBench, and RewardBench. Their findings exposed three widespread
@@ -452,7 +466,8 @@ tests:
           easily fooled by sheer word count alone. Nevertheless, high consistency still fails to guarantee human
           alignment.</p>
 
-        <p>Second, a December 2026 paper by Aman Singh Thakur and Rishi Vedula, <em>Agreement Is Not Alignment: Measuring
+        <p>Second, a December 2026 paper by Aman Singh Thakur and Rishi Vedula, <em>Agreement Is Not Alignment:
+            Measuring
             Shared Divergence in LLM Judge Panels</em> (arXiv:2612.36354), tested whether using a multi-model "jury"
           panel solves individual judge bias. Adapting Spearman's correction for attenuation into a metric called Shared
           Judge Divergence Percentage (SDP) across seven benchmarks, the authors found that on five of the seven
@@ -465,7 +480,8 @@ tests:
           <strong>Practical Calibration Protocol Before Blocking Releases</strong>
           Before allowing an LLM judge to fail CI builds, measure human-to-human baseline agreement on a 50 to 100
           example calibration set, compute the judge's chance-corrected Cohen's kappa (&kappa;) rather than raw
-          accuracy, swap candidate order on all pairwise comparisons to neutralize position bias, and pin the exact judge
+          accuracy, swap candidate order on all pairwise comparisons to neutralize position bias, and pin the exact
+          judge
           model snapshot in configuration.
         </div>
 
@@ -483,7 +499,8 @@ tests:
           directly onto the pull request thread, and exits non-zero if assertions fall below threshold. Under the
           observability-centric model documented by Langfuse, teams curate datasets directly from production traces and
           trigger <code>langfuse/experiment-action@v1.0.0</code>, executing an experiment script that evaluates a pinned
-          dataset version and raises a <code>RegressionError</code> to block merges when quality regresses.</p>
+          dataset version and raises a <code>RegressionError</code> to block merges when quality regresses.
+        </p>
 
         <pre><code>name: LLM Regression Gate
 
@@ -543,7 +560,8 @@ jobs:
         <p>Nevertheless, automated evaluation introduces four real costs that require active management. First, running
           multi-trial <code>pass^k</code> suites alongside frontier LLM judges creates a non-trivial token and latency
           tax inside CI/CD pipelines, slowing merge velocity unless teams separate fast pull-request smoke suites from
-          nightly deep suites. Second, uncalibrated judges can create false confidence when raw percentage agreement masks
+          nightly deep suites. Second, uncalibrated judges can create false confidence when raw percentage agreement
+          masks
           low Cohen's kappa or shared panel divergence. Third, static golden datasets decay over time: as user queries
           evolve or engineers optimize specifically for known test cases, scores climb even as real-world quality
           stagnates unless fresh production traces are rotated into the dataset monthly. Finally, automated rubrics
@@ -571,7 +589,8 @@ jobs:
             arXiv:2606.19544, June 17, 2026:
             <a href="https://arxiv.org/abs/2606.19544" target="_blank" rel="noopener">arxiv.org/abs/2606.19544</a>
           </li>
-          <li>Aman Singh Thakur and Rishi Vedula, <em>Agreement Is Not Alignment: Measuring Shared Divergence in LLM Judge
+          <li>Aman Singh Thakur and Rishi Vedula, <em>Agreement Is Not Alignment: Measuring Shared Divergence in LLM
+              Judge
               Panels</em>, arXiv:2612.36354, December 2026:
             <a href="https://arxiv.org/abs/2612.36354" target="_blank" rel="noopener">arxiv.org/abs/2612.36354</a>
           </li>
@@ -579,13 +598,17 @@ jobs:
             <a href="https://www.langchain.com/state-of-agent-engineering" target="_blank"
               rel="noopener">langchain.com/state-of-agent-engineering</a>
           </li>
-          <li>Promptfoo Official Documentation, <em>CI/CD Integration &amp; LLM Rubric Assertions</em>, 2026:
-            <a href="https://www.promptfoo.dev/docs/integrations/github-actions" target="_blank"
-              rel="noopener">promptfoo.dev/docs/integrations/github-actions</a>
+          <li>Promptfoo Official Documentation, <em>GitHub Actions Integration</em> and <em>CI/CD Integration for LLM
+              Evaluation</em>, 2026:
+            <a href="https://promptfoo.dev/docs/integrations/github-action/" target="_blank"
+              rel="noopener">promptfoo.dev/docs/integrations/github-action</a>
+            and
+            <a href="https://promptfoo.dev/docs/integrations/ci-cd/" target="_blank"
+              rel="noopener">promptfoo.dev/docs/integrations/ci-cd</a>
           </li>
-          <li>Langfuse Official Documentation, <em>Experiments in CI/CD &amp; GitHub Actions Integration</em>, 2026:
-            <a href="https://langfuse.com/docs/evaluation/experiments-ci-cd" target="_blank"
-              rel="noopener">langfuse.com/docs/evaluation/experiments-ci-cd</a>
+          <li>Langfuse Official Documentation, <em>Experiments in CI/CD</em>, 2026:
+            <a href="https://langfuse.com/docs/evaluation/experiments/experiments-ci-cd" target="_blank"
+              rel="noopener">langfuse.com/docs/evaluation/experiments/experiments-ci-cd</a>
           </li>
         </ul>
 
